@@ -146,18 +146,26 @@ export function cat(): Baked {
 type Look = { shirt: number[]; pants: number[]; hair: number[]; cap?: number[]; phones?: number[]; shoe: number };
 function person(look: Look, back: boolean, frame: number, pose: 'stand' | 'walk' | 'type'): Pix {
   const p = new Pix(18, 28), S = R.skin, sh = look.shirt, pa = look.pants, hr = look.hair;
-  const ox = 3, oy = 3, step = pose === 'walk' ? [0, 1, 0, -1][frame] : 0;
+  const seated = pose === 'type', ox = 3, oy = seated ? 7 : 3, step = pose === 'walk' ? [0, 1, 0, -1][frame] : 0;
   // legs (iso facing SE: right leg slightly forward)
+  if (seated) { p.rect(ox + 2, oy + 16, 9, 2, pa[2]); p.rect(ox + 8, oy + 16, 3, 2, pa[1]); } // thighs on the seat; the chair hides the rest
+  else {
   p.rect(ox + 3, oy + 16, 3, 6 - Math.max(0, step), pa[2]); p.rect(ox + 7, oy + 16, 3, 6 - Math.max(0, -step), pa[1]);
   p.rect(ox + 3, oy + 22 - Math.max(0, step), 3, 1, look.shoe); p.rect(ox + 7, oy + 22 - Math.max(0, -step), 3, 1, look.shoe);
+  }
   // torso
   p.rect(ox + 2, oy + 9, 9, 8, sh[3]); p.rect(ox + 8, oy + 9, 3, 8, sh[2]); p.rect(ox + 2, oy + 16, 9, 1, sh[2]);
   if (!back) { p.rect(ox + 4, oy + 13, 5, 2, sh[2]); p.set(ox + 5, oy + 10, R.paper[3]); p.set(ox + 7, oy + 10, R.paper[3]); }
   else p.rect(ox + 3, oy + 8, 7, 2, sh[2]);
   // arms
-  const tp = pose === 'type' ? frame % 2 : 0, sw = pose === 'walk' ? step : 0;
-  p.rect(ox, oy + 10 + Math.max(0, sw) + tp, 2, 6, sh[3]); p.rect(ox + 11, oy + 10 + Math.max(0, -sw) + (1 - tp) * (pose === 'type' ? 1 : 0), 2, 6, sh[2]);
-  if (!back) { p.set(ox, oy + 16 + Math.max(0, sw) + tp, S[2]); p.set(ox + 12, oy + 16 + Math.max(0, -sw), S[1]); }
+  const sw = pose === 'walk' ? step : 0;
+  if (seated) { // forearms reach forward to the keyboard; only one hand taps, one pixel
+    p.rect(ox, oy + 10, 2, 4, sh[3]); p.rect(ox + 11, oy + 10, 2, 4, sh[2]);
+    p.set(ox + 1, oy + 9 - (frame % 2), S[2]); p.set(ox + 11, oy + 9, S[1]);
+  } else {
+  p.rect(ox, oy + 10 + Math.max(0, sw), 2, 6, sh[3]); p.rect(ox + 11, oy + 10 + Math.max(0, -sw), 2, 6, sh[2]);
+  }
+  if (!back && !seated) { p.set(ox, oy + 16 + Math.max(0, sw), S[2]); p.set(ox + 12, oy + 16 + Math.max(0, -sw), S[1]); }
   // head
   p.rect(ox + 2, oy + 1, 9, 8, S[2]); p.rect(ox + 8, oy + 2, 3, 7, S[1]); p.rect(ox + 2, oy + 1, 5, 2, S[3]);
   if (back) { p.rect(ox + 1, oy, 11, 8, hr[1]); p.rect(ox + 2, oy, 6, 2, hr[2]); }

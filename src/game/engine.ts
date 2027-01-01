@@ -344,8 +344,8 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
     // maker
     if ((maker.wait ?? 0) > 2.5 && maker.route.length) { const goal = maker.route[maker.route.length - 1], r = path([maker.x, maker.y], goal, me); maker.wait = 0; if (r) maker.route = r; }
     if (walk(maker, dt, 2.2, me)) maker.s.texture = maker.sheet[maker.f + '_walk'][Math.floor(maker.t * 8) % 4];
-    else { maker.t += dt; if (mk.task !== 'walk' && (mk.left -= dt) <= 0) makerNext(); maker.s.texture = mk.task === 'code' ? maker.sheet[maker.f + '_type'][Math.floor(maker.t * 9) % 2] : maker.sheet[maker.f + '_stand'][0]; }
-    place(maker, mk.task === 'code' && !maker.route.length ? 4 : 0);
+    else { maker.t += dt; if (mk.task !== 'walk' && (mk.left -= dt) <= 0) makerNext(); maker.s.texture = mk.task === 'code' ? maker.sheet[maker.f + '_type'][Math.floor(maker.t * 3) % 2] : maker.sheet[maker.f + '_stand'][0]; }
+    place(maker);
     // nearest thing → hint in the UI
     near = null;
     if (me.s.visible && !me.route.length) {
