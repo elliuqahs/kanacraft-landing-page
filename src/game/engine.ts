@@ -1,5 +1,5 @@
 import { Application, Container, RenderTexture, Sprite, Texture, TextureSource, TilingSprite } from 'pixi.js';
-import { bakeSky, bakeSkyline, bakeFacade, bakeCloud, bakeIsoCity, CITY_PX, CITY_PY } from './sprites/city';
+import { bakeSky, bakeFacade, bakeCloud, bakeTown, bakeCar, CITY_PX, CITY_PY, LOT, GROUND } from './sprites/city';
 import { buildAtlas, spriteKey, type SpriteDef } from './atlas';
 import { gradeFilter, paletteTexture } from './filter';
 import { GRADE } from './grade';
@@ -84,10 +84,10 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
   const city = new Sprite(), cityGlow = new Sprite(); city.x = cityGlow.x = -CITY_PX; city.y = cityGlow.y = -CITY_PY; city.zIndex = -6; cityGlow.blendMode = 'add'; cityGlow.alpha = 0.55; world.addChild(city);
   const facade = new Sprite(), facadeGlow = new Sprite(); facade.zIndex = -4; world.addChild(facade); facadeGlow.blendMode = 'add'; facadeGlow.alpha = 0.55;
   const back = new Container(), sky = new Sprite();
-  const strip = () => new TilingSprite({ texture: Texture.EMPTY, width: 8, height: 380 });
-  const far = strip(), base = new Sprite(Texture.WHITE);
+  let townLamps: [number, number][] = [];
+  
   const clouds = [[70, 0.1, 4], [46, 0.2, 2.6], [58, 0.3, 3.3]].map(([w, fy, sp], i) => ({ s: new Sprite(texOf(bakeCloud(w, 11 + i))), x: i * 150 + 20, fy, sp }));
-  back.addChild(sky, ...clouds.map((c) => c.s), far, base);
+  back.addChild(sky, ...clouds.map((c) => c.s));
   // sky life: birds by day, a blinking plane at night
   const fxLayer = new Container();
   const birdTex = [0, 1].map((f) => { const p = new Pix(5, 3); if (f) { p.set(0, 0, R.ink[0]); p.set(1, 1, R.ink[0]); p.set(2, 2, R.ink[0]); p.set(3, 1, R.ink[0]); p.set(4, 0, R.ink[0]); } else { p.set(0, 2, R.ink[0]); p.set(1, 1, R.ink[0]); p.set(2, 2, R.ink[0]); p.set(3, 1, R.ink[0]); p.set(4, 2, R.ink[0]); } return texOf(p); });
@@ -98,9 +98,8 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
   const swap = (sp: Sprite | TilingSprite, t: Texture) => { const old = sp.texture; sp.texture = t; if (old && old !== Texture.EMPTY && old !== Texture.WHITE) old.destroy(true); };
   let skyW = 0, skyH = 0;
   const bakeCity = () => {
-    const f = bakeSkyline(0, time), c = bakeIsoCity(time);
-    swap(far, texOf(f.body)); swap(city, texOf(c.body)); swap(cityGlow, texOf(c.glow)); { const fc = bakeFacade(time); swap(facade, texOf(fc.body)); swap(facadeGlow, texOf(fc.glow)); } skyW = 0;
-    base.tint = time === 'night' ? '#1C2140' : time === 'dusk' ? '#4A1E48' : '#475273';
+    const c = bakeTown(time);
+    swap(city, texOf(c.body)); swap(cityGlow, texOf(c.glow)); townLamps = c.lamps; { const fc = bakeFacade(time); swap(facade, texOf(fc.body)); swap(facadeGlow, texOf(fc.glow)); } skyW = 0;
   };
   bakeCity();
 
@@ -109,6 +108,13 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
   const LT = { warm: halo(64, '255,190,110', 0.9), cool: halo(40, '120,170,255', 0.55), mint: halo(26, '110,230,210', 0.6), tiny: halo(10, '255,200,140', 0.45) };
   const addLight = (t: Texture, x: number, y: number) => { const s = new Sprite(t); s.anchor.set(0.5); s.blendMode = 'add'; s.x = Math.round(x); s.y = Math.round(y); lights.addChild(s); return s; };
   lights.addChild(cityGlow, facadeGlow);
+  const lampLights = townLamps.map(([x, y]) => { const l = addLight(LT.tiny, x, y); l.scale.set(1.6); return l; });
+  // cars on the two roads in front of our block
+  const carCols = [R.red, R.ink, R.honey, R.mint];
+  const cars = [[0, LOT + 16, 1], [0, LOT + 32, -1], [1, LOT + 16, 1], [1, LOT + 32, -1]].map(([axis, lane, dir], i) => {
+    const b = bakeCar(axis as 0 | 1, [...carCols[i]]), s = new Sprite(texOf(b.pix)); s.zIndex = -3.5; world.addChild(s);
+    return { s, b, axis, lane, dir, pos: -600 + i * 380, v: 38 + i * 7, l: addLight(LT.tiny, 0, 0) };
+  });
   const bulbSprites = bulbs().map(([x, y]) => addLight(LT.tiny, x, y));
   const beamCv = document.createElement('canvas'); beamCv.width = ROOM_W; beamCv.height = ROOM_H; const bg = beamCv.getContext('2d')!;
   const F = (fx: number, fy: number): P => [ROOM_OX + fx - fy, ROOM_OY + (fx + fy) / 2];
@@ -366,10 +372,14 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
     const ox = Math.floor(rtW / 2 - cam.x), oy = Math.floor(rtH / 2 - cam.y), fx = (rtW / 2 - cam.x) - ox, fy = (rtH / 2 - cam.y) - oy;
     world.x = ox; world.y = oy; lights.x = ox; lights.y = oy;
     if (skyW !== rtW || skyH !== rtH) { skyW = rtW; skyH = rtH; swap(sky, texOf(bakeSky(rtW, rtH, time))); }
-    const oy0 = Math.floor(rtH / 2 - (ROOM_H / 2 + 6)), ox0 = Math.floor(rtW / 2 - ROOM_W / 2), hz = oy0 + ROOM_OY + 70, day = time !== 'night';
-    far.width = rtW; far.tilePosition.x = Math.round((ox - ox0) * 0.2);
-    far.y = Math.round(hz - 190 + (oy - oy0) * 0.2);
-    base.x = 0; base.y = far.y + 380; base.width = rtW; base.height = Math.max(0, rtH - base.y);
+    const oy0 = Math.floor(rtH / 2 - (ROOM_H / 2 + 6)), day = time !== 'night';
+    for (const c of cars) {
+      if (!reduce) c.pos += c.v * c.dir * dt; if (c.pos > 900) c.pos = -760; if (c.pos < -760) c.pos = 900;
+      const x = c.axis ? c.lane : c.pos, y = c.axis ? c.pos : c.lane, sx = ROOM_OX + x - y, sy = ROOM_OY + (x + y) / 2 - GROUND;
+      c.s.x = Math.round(sx - c.b.cx); c.s.y = Math.round(sy - c.b.cy);
+      const fx2 = c.axis ? -c.dir * 10 : c.dir * 10, fy2 = c.dir * 5; c.l.x = Math.round(sx + fx2); c.l.y = Math.round(sy + fy2 - 5); c.l.visible = night;
+    }
+    lampLights.forEach((l) => { l.visible = night; });
     for (const c of clouds) { c.s.visible = time !== 'night'; c.x += c.sp * dt * (reduce ? 0 : 1); if (c.x > rtW + 10) c.x = -c.s.width - 10; c.s.x = Math.round(c.x); c.s.y = Math.round(rtH * c.fy + (oy - oy0) * 0.1); }
     if (birds.length) { if (flock.wait > 0) flock.wait -= dt; else { flock.x += 14 * dt; if (flock.x > rtW + 30) flock = { x: -30, y: 20 + Math.random() * rtH * 0.25, wait: 8 + Math.random() * 10 }; }
       for (const b of birds) { b.s.visible = day && flock.wait <= 0; b.s.texture = birdTex[Math.floor(clock * 5 + b.ph) % 2]; b.s.x = Math.round(flock.x + b.dx); b.s.y = Math.round(flock.y + b.dy + Math.sin(clock * 2 + b.ph) * 1.5); } }

@@ -1,1 +1,2 @@
 html,body{margin:0;background:#F8F6F0;color:#1B1A2C;font-family:var(--font-body),system-ui,sans-serif}
+@media (min-width:861px){html{scroll-snap-type:y mandatory;scroll-padding-top:68px}}
