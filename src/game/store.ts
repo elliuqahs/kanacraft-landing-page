@@ -3,21 +3,23 @@ import type { TimeKey } from './sprites/room';
 import type { Lang } from './i18n';
 
 export type TimeMode = TimeKey | 'auto';
-export type Mode = 'look' | 'build' | 'erase';
 type S = {
-  time: TimeMode; zoom: number; lang: Lang; mode: Mode; muted: boolean;
-  /** inventory item being placed: key + variant */
-  pick: { key: string; v: number } | null;
-  panel: string | null; hint: string | null; toast: string | null;
-  canUndo: boolean; canRedo: boolean;
+  time: TimeMode; zoom: number; lang: Lang; muted: boolean;
+  /** open info panel */
+  panel: string | null;
+  /** panel of the thing the visitor stands next to */
+  near: string | null;
+  /** UI asks the visitor to walk to a thing and look at it */
+  goto: string | null;
+  touch: boolean; used: boolean;
   set: (p: Partial<Omit<S, 'set'>>) => void;
 };
 export const useKC = create<S>((set) => ({
-  time: 'auto', zoom: 3, lang: 'en', mode: 'look', muted: true, pick: null, panel: null, hint: null, toast: null, canUndo: false, canRedo: false,
+  time: 'auto', zoom: 3, lang: 'en', muted: true, panel: null, near: null, goto: null, touch: false, used: false,
   set: (p) => set(p),
 }));
 /** small events UI → engine (no React state involved) */
-type Cmd = { type: 'undo' } | { type: 'redo' } | { type: 'shot' } | { type: 'reset' } | { type: 'import'; json: string } | { type: 'export' };
+type Cmd = { type: 'shot' };
 const subs = new Set<(c: Cmd) => void>();
 export const bus = { send: (c: Cmd) => subs.forEach((f) => f(c)), on: (f: (c: Cmd) => void) => { subs.add(f); return () => subs.delete(f); } };
 export function resolveTime(m: TimeMode, d = new Date()): TimeKey {

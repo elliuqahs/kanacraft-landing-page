@@ -18,10 +18,3 @@ export const DEFAULT_WORLD: WorldState = {
     { id: 'bean', key: 'beanbag', tx: 7, ty: 6, v: 0, f: 0 },
   ],
 };
-const KEY = 'kanacraft-room';
-export function loadWorld(): WorldState {
-  try { const raw = localStorage.getItem(KEY); if (raw) { const w = JSON.parse(raw) as WorldState; if (w && w.v === 1 && Array.isArray(w.items)) return w; } } catch { /* storage blocked */ }
-  return structuredClone(DEFAULT_WORLD);
-}
-export function saveWorld(w: WorldState) { try { localStorage.setItem(KEY, JSON.stringify(w)); } catch { /* storage blocked */ } }
-export function parseWorld(json: string): WorldState | null { try { const w = JSON.parse(json) as WorldState; return w && w.v === 1 && Array.isArray(w.items) && Array.isArray(w.rugs) ? w : null; } catch { return null; } }
