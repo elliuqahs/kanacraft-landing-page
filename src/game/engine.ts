@@ -211,7 +211,7 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
   const place = (a: Actor, lift = 0) => { const [x, y] = at(a.x, a.y); a.s.x = Math.round(x - 9); a.s.y = Math.round(y - 26 - lift); a.s.zIndex = depthAt(a.x, a.y); };
 
   // maker: codes, wanders to the shelf / plant / window / board, codes again
-  const mk = { task: 'code', left: reduce ? 1e9 : 6 };
+  const mk = { task: 'code', left: Infinity }; // the maker stays at the desk, coding
   function makerNext() {
     const uses: { p: P; f: string; task: string }[] = [];
     for (const l of live) { const u = ITEM[l.it.key].use; if (u) uses.push({ p: [l.it.tx + u.x, l.it.ty + u.y], f: u.f, task: u.task }); }

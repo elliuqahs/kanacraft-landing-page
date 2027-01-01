@@ -11,7 +11,7 @@ export const DEFAULT_WORLD: WorldState = {
     { id: 'shelf', key: 'bookshelf', tx: 0, ty: 0, v: 0, f: 0 },
     { id: 'lamp', key: 'lamp', tx: 3, ty: 0, v: 0, f: 0 },
     { id: 'desk', key: 'desk', tx: 4, ty: 0, v: 0, f: 0 },
-    { id: 'chair', key: 'chair', tx: 5, ty: 1, v: 0, f: 0 },
+    { id: 'chair', key: 'chair', tx: 5, ty: 1, v: 1, f: 0 }, // red, so the maker's blue shirt reads against it
     { id: 'plant', key: 'plant', tx: 9, ty: 0, v: 0, f: 0 },
     { id: 'bed', key: 'bed', tx: 0, ty: 5, v: 0, f: 0 },
     { id: 'sakuin', key: 'pedestal', tx: 8, ty: 5, v: 0, f: 0 },
