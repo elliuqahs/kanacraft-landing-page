@@ -4,6 +4,7 @@ import s from './anim.module.css';
 
 const SAKUIN_U = 'M112 25V42A12 12 0 0 0 136 42V25';
 
+/* eslint-disable @next/next/no-img-element */
 export default function Anim({ kind }: { kind: string }) {
   if (kind === 'terminal') return (
     <div className={s.term} aria-hidden="true">
@@ -16,7 +17,7 @@ export default function Anim({ kind }: { kind: string }) {
   if (kind === 'kmp') return (
     <div className={s.kmp} aria-hidden="true">
       <div className={s.code}>
-        <div className={s.tabs}><i /><i /><i /><b>commonMain</b></div>
+        <div className={s.tabs}><i /><i /><i /><b><img src="/logos/kotlin.png" alt="" />commonMain</b></div>
         <p><em>expect</em> <u>class</u> Platform()</p>
         <p><u>fun</u> <strong>greet</strong>() =</p>
         <p>  <q>&quot;Hi from ${'{'}Platform(){'}'}&quot;</q></p>
@@ -31,9 +32,10 @@ export default function Anim({ kind }: { kind: string }) {
           <div className={s.list}>{[0, 1, 2].map((n) => <p key={n}><i /><i /></p>)}</div>
           <span className={s.nav3}><i /><i /><i /></span><span className={s.home} />
         </div>
+        <span className={s.badge}><img src="/logos/android.png" alt="" /><img src="/logos/apple.png" alt="" /></span>
         <p className={s.os}><span>Android</span><span>iOS</span></p>
       </div>
-      <div className={s.pkg}><svg viewBox="0 0 32 32" width="30" height="30"><path d="M16 4l11 6-11 6-11-6z" fill="#6FD8C6" /><path d="M5 16l11 6 11-6" fill="none" stroke="#B6F5EA" strokeWidth="2.5" strokeLinejoin="round" /><path d="M5 22l11 6 11-6" fill="none" stroke="#2FA596" strokeWidth="2.5" strokeLinejoin="round" /></svg><b>KMP library</b></div>
+      <div className={s.pkg}><img src="/logos/kotlin.png" alt="" width="26" height="26" /><b>KMP library</b></div>
       <span className={s.chipA}>androidMain</span><span className={s.chipB}>iosMain</span>
     </div>
   );
