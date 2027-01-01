@@ -9,30 +9,39 @@
 .caret{display:inline-block;width:8px;height:16px;margin-left:6px;background:#E9E6F2;vertical-align:-2px;animation:blink 1s steps(1) infinite}
 @keyframes type{0%{width:0}18%,100%{width:100%}}
 @keyframes blink{50%{opacity:0}}
-/* kmp: one shared codebase flowing into Android, iOS and a library */
-.kmp{display:flex;flex-direction:column;align-items:center;max-width:420px}
-.code{position:relative;width:250px;background:#141733;color:#E9E6F2;border-radius:12px;padding:20px 16px 12px;box-shadow:5px 5px 0 var(--accent);font:400 13px/1.9 var(--font-pixel),monospace}
-.code p{margin:0;white-space:nowrap}.code i{font-style:normal;color:#6FD8C6}.dim{color:#8A86A0}
-.tag{position:absolute;top:-10px;left:14px;padding:2px 8px;border-radius:6px;background:var(--accent);color:#141733;font-size:11px}
-.wires{width:300px;height:56px;color:var(--head);overflow:visible}
-.p1,.p2,.p3{fill:var(--accent);offset-path:path('M150 0C150 35 51 30 51 70');animation:flow 2.4s ease-in infinite}
-.p2{offset-path:path('M150 0V70');animation-delay:.8s}
-.p3{offset-path:path('M150 0C150 35 258 30 258 70');animation-delay:1.6s}
-@keyframes flow{0%{offset-distance:0;opacity:0}15%{opacity:1}100%{offset-distance:100%;opacity:0}}
-.devices{display:flex;gap:22px;align-items:flex-end;width:300px;justify-content:center}
-.devices figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px;font:400 13px var(--font-pixel),monospace;color:var(--muted)}
-.screen{position:relative;width:84px;height:160px;background:#F8F6F0;border:6px solid #1B1A2C;overflow:hidden;display:flex;flex-direction:column;gap:6px;padding:24px 8px 8px;box-sizing:border-box}
-.ios .screen{border-radius:22px}.android .screen{border-radius:12px}
-.island{position:absolute;top:6px;left:50%;width:30px;height:9px;border-radius:6px;background:#1B1A2C;transform:translateX(-50%)}
-.punch{position:absolute;top:7px;left:50%;width:8px;height:8px;border-radius:50%;background:#1B1A2C;transform:translateX(-50%)}
-.hdr{display:block;height:8px;width:60%;border-radius:4px;background:#22348C;flex:none}
-.cardA{display:block;height:34px;border-radius:8px;background:#E3F5F1;animation:ping 2.4s ease-in-out infinite;flex:none}
-.cardB{display:block;height:18px;border-radius:6px;background:#E6EAF8;flex:none}
-.ios .cardA{animation-delay:.8s}
-@keyframes ping{0%,55%,100%{transform:none;box-shadow:none}70%{transform:scale(1.05);box-shadow:0 0 0 3px #6FD8C6}}
-.android{animation:float 5s ease-in-out infinite}.ios{animation:float 5s ease-in-out infinite 1.6s}
-.box{display:grid;place-items:center;width:70px;height:70px;border-radius:14px;background:var(--card);box-shadow:4px 4px 0 var(--accent);animation:float 5s ease-in-out infinite 3.2s}
-.box b{font:400 22px var(--font-pixel),monospace;color:var(--head);font-weight:400}
+/* kmp: shared code, one phone that turns from Android into iOS, and a library */
+.kmp{position:relative;height:300px;max-width:420px}
+.code{position:absolute;left:0;top:12px;width:230px;background:#141733;color:#E9E6F2;border-radius:12px;padding:0 0 12px;box-shadow:5px 5px 0 var(--accent);font:400 12.5px/1.85 var(--font-pixel),monospace;transform:rotate(-4deg);animation:sway 7s ease-in-out infinite}
+.tabs{display:flex;align-items:center;gap:5px;padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:6px}
+.tabs i{width:8px;height:8px;border-radius:50%;background:#D64545}.tabs i:nth-child(2){background:#E0A63A}.tabs i:nth-child(3){background:#2FA596}
+.tabs b{margin-left:8px;padding:1px 8px;border-radius:5px;background:#22264A;color:#B6F5EA;font-weight:400}
+.code p{margin:0 14px;white-space:pre}.code em{font-style:normal;color:#F7B08A}.code u{text-decoration:none;color:#93AEF0}.code strong{font-weight:400;color:#FBEAA4}.code q{color:#6FD8C6}.code q::before,.code q::after{content:none}.dim{color:#8A86A0}
+.phone{position:absolute;right:26px;top:0;display:flex;flex-direction:column;align-items:center;gap:10px;animation:float 5s ease-in-out infinite}
+.scr{position:relative;width:128px;height:250px;background:linear-gradient(160deg,#FFFFFF,#EEF0F8);border:7px solid #1B1A2C;box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),6px 8px 0 rgba(20,23,51,.25);padding:26px 10px 0;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;overflow:hidden;animation:morph 6s ease-in-out infinite}
+.punch{position:absolute;top:8px;left:50%;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:#1B1A2C;animation:showA 6s ease-in-out infinite}
+.island{position:absolute;top:7px;left:50%;width:40px;height:12px;margin-left:-20px;border-radius:8px;background:#1B1A2C;animation:showB 6s ease-in-out infinite}
+.status{position:absolute;top:9px;left:12px;right:12px;display:flex;justify-content:space-between}.status i{width:16px;height:5px;border-radius:3px;background:#C9CBE0}
+.title{display:block;width:62%;height:9px;border-radius:5px;background:#22348C;flex:none}
+.hero{flex:none;height:58px;border-radius:12px;background:linear-gradient(135deg,#2FA596,#6FD8C6);padding:10px;display:flex;flex-direction:column;gap:6px;box-sizing:border-box}
+.hero i{display:block;height:7px;width:70%;border-radius:4px;background:rgba(255,255,255,.85)}.hero i+i{width:40%;background:rgba(255,255,255,.55)}
+.list{display:flex;flex-direction:column;gap:6px}
+.list p{margin:0;display:flex;align-items:center;gap:6px;height:24px;padding:0 6px;border-radius:7px;background:#fff;box-shadow:0 1px 0 #DCD8E8}
+.list p i:first-child{width:12px;height:12px;border-radius:4px;background:#E0A63A;flex:none}.list p:nth-child(2) i:first-child{background:#D64545}.list p:nth-child(3) i:first-child{background:#3550B8}
+.list p i+i{height:5px;flex:1;border-radius:3px;background:#DCD8E8}
+.nav3{position:absolute;bottom:7px;left:0;right:0;display:flex;justify-content:center;gap:18px;animation:showA 6s ease-in-out infinite}.nav3 i{width:7px;height:7px;border-radius:2px;border:1.5px solid #6E6A80}.nav3 i:nth-child(2){border-radius:50%}
+.home{position:absolute;bottom:7px;left:50%;width:44px;height:4px;margin-left:-22px;border-radius:3px;background:#1B1A2C;animation:showB 6s ease-in-out infinite}
+.os{position:relative;margin:0;height:20px;width:100px;font:400 14px var(--font-pixel),monospace;color:var(--head)}
+.os span{position:absolute;inset:0;text-align:center;animation:showA 6s ease-in-out infinite}.os span+span{animation-name:showB}
+@keyframes morph{0%,40%{border-radius:16px}50%,90%{border-radius:30px}100%{border-radius:16px}}
+@keyframes showA{0%,40%{opacity:1}50%,90%{opacity:0}100%{opacity:1}}
+@keyframes showB{0%,40%{opacity:0}50%,90%{opacity:1}100%{opacity:0}}
+.pkg{position:absolute;left:34px;bottom:18px;display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:12px;background:var(--card);box-shadow:5px 5px 0 var(--accent);transform:rotate(3deg);animation:float 6s ease-in-out infinite 1.5s}
+.pkg b{font:400 14px var(--font-pixel),monospace;color:var(--head);font-weight:400}
+.chipA,.chipB{position:absolute;padding:3px 9px;border-radius:999px;font:400 11px var(--font-pixel),monospace;color:#1B1A2C}
+.chipA{left:150px;top:150px;background:#B6F5EA;animation:drift 6s ease-in-out infinite}
+.chipB{right:0;bottom:6px;background:#FBE3DE;animation:drift 6s ease-in-out infinite 3s}
+@keyframes sway{50%{transform:rotate(-2deg) translateY(-4px)}}
+@keyframes drift{50%{transform:translate(6px,-8px)}}
 @keyframes float{50%{transform:translateY(-6px)}}
 /* shelf */
 .shelf{display:flex;flex-direction:column;gap:0;padding:14px 18px 0;background:#8F6446;border-radius:6px;box-shadow:6px 6px 0 var(--accent)}
@@ -66,4 +75,4 @@
 .mail{height:200px}
 .plane{offset-path:path('M20 170C80 60 180 200 250 80');animation:fly 4s ease-in-out infinite}
 @keyframes fly{0%{offset-distance:0;opacity:0}10%{opacity:1}85%{opacity:1}100%{offset-distance:100%;opacity:0}}
-@media (prefers-reduced-motion:reduce){.term p{width:100%}.term p,.caret,.p1,.p2,.p3,.cardA,.android,.ios,.box,.slot,.app,.card,.spark,.row path,.keys kbd,.click i,.plane{animation:none}.row path{stroke-dashoffset:0}.plane{offset-distance:90%}.p1,.p2,.p3{opacity:0}}
+@media (prefers-reduced-motion:reduce){.term p{width:100%}.term p,.caret,.code,.phone,.scr,.punch,.island,.nav3,.home,.os span,.pkg,.chipA,.chipB,.slot,.app,.card,.spark,.row path,.keys kbd,.click i,.plane{animation:none}.row path{stroke-dashoffset:0}.plane{offset-distance:90%}.island,.home,.os span+span{opacity:0}}

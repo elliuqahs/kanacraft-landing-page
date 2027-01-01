@@ -16,21 +16,25 @@ export default function Anim({ kind }: { kind: string }) {
   if (kind === 'kmp') return (
     <div className={s.kmp} aria-hidden="true">
       <div className={s.code}>
-        <span className={s.tag}>shared</span>
-        <p><i>expect</i> fun today(): Day</p>
-        <p><i>fun</i> remind(bill: Bill)</p>
-        <p className={s.dim}>{'// one codebase'}</p>
+        <div className={s.tabs}><i /><i /><i /><b>commonMain</b></div>
+        <p><em>expect</em> <u>class</u> Platform()</p>
+        <p><u>fun</u> <strong>greet</strong>() =</p>
+        <p>  <q>&quot;Hi from ${'{'}Platform(){'}'}&quot;</q></p>
+        <p className={s.dim}>{'// written once'}</p>
       </div>
-      <svg className={s.wires} viewBox="0 0 300 70" preserveAspectRatio="none"><path d="M150 0C150 35 51 30 51 70M150 0V70M150 0C150 35 258 30 258 70" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="4 6" opacity=".4" /><circle r="4" className={s.p1} /><circle r="4" className={s.p2} /><circle r="4" className={s.p3} /></svg>
-      <div className={s.devices}>
-        {(['Android', 'iOS'] as const).map((k) => (
-          <figure key={k} className={k === 'iOS' ? s.ios : s.android}>
-            <div className={s.screen}><span className={k === 'iOS' ? s.island : s.punch} /><i className={s.hdr} /><i className={s.cardA} /><i className={s.cardB} /><i className={s.cardB} /></div>
-            <figcaption>{k}</figcaption>
-          </figure>
-        ))}
-        <figure className={s.lib}><div className={s.box}><b>{'{ }'}</b></div><figcaption>KMP library</figcaption></figure>
+      <div className={s.phone}>
+        <div className={s.scr}>
+          <span className={s.punch} /><span className={s.island} />
+          <div className={s.status}><i /><i /></div>
+          <i className={s.title} />
+          <div className={s.hero}><i /><i /></div>
+          <div className={s.list}>{[0, 1, 2].map((n) => <p key={n}><i /><i /></p>)}</div>
+          <span className={s.nav3}><i /><i /><i /></span><span className={s.home} />
+        </div>
+        <p className={s.os}><span>Android</span><span>iOS</span></p>
       </div>
+      <div className={s.pkg}><svg viewBox="0 0 32 32" width="30" height="30"><path d="M16 4l11 6-11 6-11-6z" fill="#6FD8C6" /><path d="M5 16l11 6 11-6" fill="none" stroke="#B6F5EA" strokeWidth="2.5" strokeLinejoin="round" /><path d="M5 22l11 6 11-6" fill="none" stroke="#2FA596" strokeWidth="2.5" strokeLinejoin="round" /></svg><b>KMP library</b></div>
+      <span className={s.chipA}>androidMain</span><span className={s.chipB}>iosMain</span>
     </div>
   );
   if (kind === 'shelf') return (
