@@ -225,7 +225,8 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
   // ---------- render targets ----------
   const pal = paletteTexture();
   let zoom = 3, rtW = 0, rtH = 0;
-  const fitZoom = () => Math.max(1, Math.min(5, Math.floor(Math.min(app.screen.width / (ROOM_W + 16), app.screen.height / (ROOM_H + 40)))));
+  // a short stage (phones) shows a close-up instead of the whole room
+  const fitZoom = () => app.screen.height < 320 ? 2 : Math.max(1, Math.min(5, Math.floor(Math.min(app.screen.width / (ROOM_W + 16), app.screen.height / (ROOM_H + 40)))));
   let rtWorld = RenderTexture.create({ width: 8, height: 8 }), rtLight = RenderTexture.create({ width: 8, height: 8 }), rtPost = RenderTexture.create({ width: 8, height: 8 });
   const filter = gradeFilter(rtLight, pal);
   const post = new Sprite(rtWorld); post.filters = [filter]; const postWrap = new Container(); postWrap.addChild(post);

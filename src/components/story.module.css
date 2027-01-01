@@ -28,9 +28,9 @@
 @media (prefers-reduced-motion:reduce){.copy>*,.fill{opacity:1;transform:none;transition:none}}
 @media (max-width:860px){
   .page{display:block}
-  .stage{height:56vh;height:56svh;z-index:4}
+  .stage{height:25vh;height:25svh;min-height:170px;z-index:4}
   .head{position:static}
   .sec{height:auto;min-height:auto;justify-content:flex-start;padding:32px 0 44px}
-  .fill{justify-content:center}
+  .fill{justify-content:center;zoom:.7}
   .foot{padding-bottom:30vh}
 }
