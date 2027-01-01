@@ -34,7 +34,10 @@ export default function Story() {
     const narrow = window.matchMedia('(max-width: 860px)').matches;
     const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) set({ focus: e.target.getAttribute('data-focus') || null }); }, { rootMargin: narrow ? '-62% 0px -30% 0px' : '-45% 0px -45% 0px' });
     els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
+    // scrolling the page hands the camera back to the story
+    const onScroll = () => { if (useKC.getState().follow) set({ follow: false }); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => { io.disconnect(); window.removeEventListener('scroll', onScroll); };
   }, [lang, set]);
   return (
     <div ref={root} className={s.text}>
@@ -48,7 +51,10 @@ export default function Story() {
           {i === 0 ? <h1>{x.h}</h1> : <h2>{x.h}</h2>}
           {x.tag && <p className={s.tag}>{x.tag}</p>}
           {x.b.map((t) => <p key={t}>{t}</p>)}
-          {x.list && <ul className={s.list}>{x.list.map((l) => <li key={l.t}><Icon n={l.i} /><div><strong>{l.t}</strong><span>{l.d}</span></div></li>)}</ul>}
+          {x.list && <ul className={s.list}>{x.list.map((l) => {
+            const body = <><Icon n={l.i} /><div><strong>{l.t}</strong><span>{l.d}</span></div></>;
+            return <li key={l.t}>{l.href ? <a className={s.card} href={l.href} target="_blank" rel="noopener">{body}<b aria-hidden="true">→</b></a> : body}</li>;
+          })}</ul>}
           {x.keys && <dl className={s.keys}>{x.keys.map(([k, d]) => <div key={k}><dt>{k.split(' ').map((q) => <kbd key={q}>{q}</kbd>)}</dt><dd>{d}</dd></div>)}</dl>}
           {x.chips && <ul className={s.chips}>{x.chips.map((t) => <li key={t}>{t}</li>)}</ul>}
           {x.links && <p className={s.links}>{x.links.map(([t, h], j) => <a key={h} className={j ? s.ghost : s.btn} href={h} {...(h.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {})}>{t}</a>)}</p>}

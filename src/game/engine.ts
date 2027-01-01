@@ -1,5 +1,5 @@
 import { Application, Container, RenderTexture, Sprite, Texture, TextureSource, TilingSprite } from 'pixi.js';
-import { bakeSky, bakeSkyline, bakeFacade } from './sprites/city';
+import { bakeSky, bakeSkyline, bakeFacade, groundHex } from './sprites/city';
 import { buildAtlas, spriteKey, type SpriteDef } from './atlas';
 import { gradeFilter, paletteTexture } from './filter';
 import { GRADE } from './grade';
@@ -86,7 +86,7 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
   const ground = new Sprite(Texture.WHITE); back.addChild(sky, far, nearL, ground);
   const swap = (sp: Sprite | TilingSprite, t: Texture) => { const old = sp.texture; sp.texture = t; if (old && old !== Texture.EMPTY && old !== Texture.WHITE) old.destroy(true); };
   let skyW = 0, skyH = 0;
-  const bakeCity = () => { swap(far, texOf(bakeSkyline(0, time))); swap(nearL, texOf(bakeSkyline(1, time))); swap(facade, texOf(bakeFacade(time))); skyW = 0; ground.tint = time === 'night' ? '#1C2140' : time === 'dusk' ? '#4A1E48' : '#475273'; };
+  const bakeCity = () => { swap(far, texOf(bakeSkyline(0, time))); swap(nearL, texOf(bakeSkyline(1, time))); swap(facade, texOf(bakeFacade(time))); skyW = 0; ground.tint = groundHex(time); };
   bakeCity();
 
   // ---------- lights ----------
@@ -254,7 +254,7 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
     const [ax, ay] = toArt(e.clientX, e.clientY), sp = hitSpot(ax, ay);
     if (sp) { goLook(sp); return; }
     const [tx, ty] = screenToTile(ax - ROOM_OX, ay - ROOM_OY);
-    if (free(Math.floor(tx), Math.floor(ty))) { const r = path([me.x, me.y], [tx, ty], maker); if (r) { me.route = r; me.arrive = undefined; } }
+    if (free(Math.floor(tx), Math.floor(ty))) { const r = path([me.x, me.y], [tx, ty], maker); if (r) { me.route = r; me.arrive = undefined; if (!st().follow) st().set({ follow: true }); } }
   };
   const onLeave = () => { hover = ''; };
   const onCancel = () => { drag = null; };
@@ -268,7 +268,7 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
   const onKey = (e: KeyboardEvent) => {
     const k = e.key.toLowerCase(), tag = (e.target as HTMLElement)?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || st().panel || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (MOVE[k] && (k.length === 1 || document.activeElement === app.canvas)) { keys.add(k); me.route = []; me.arrive = undefined; e.preventDefault(); used(); return; }
+    if (MOVE[k] && (k.length === 1 || document.activeElement === app.canvas)) { keys.add(k); me.route = []; me.arrive = undefined; e.preventDefault(); used(); if (!st().follow) st().set({ follow: true }); return; }
     if ((k === 'e' || ((k === 'enter' || k === ' ') && tag !== 'BUTTON' && tag !== 'A')) && near) { e.preventDefault(); goLook(near); }
   };
   const onKeyUp = (e: KeyboardEvent) => { keys.delete(e.key.toLowerCase()); };
@@ -337,14 +337,14 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
     bulbSprites.forEach((b, i) => { b.visible = night && (reduce || time !== 'night' || Math.sin(clock * 1.4 + i) > -0.85); });
     beam.visible = time === 'noon' || time === 'dawn';
     // camera: focus target from the story, else the whole room, else follow the visitor; whole art px in the low-res pass, sub-pixel only in the final blit
-    const focus = st().focus, fz = fitZoom(), wantZ = focus ? Math.max(2, Math.min(5, fz + 1)) : fz;
+    const follow = st().follow && me.s.visible, focus = follow ? null : st().focus, fz = fitZoom(), wantZ = focus || follow ? Math.max(2, Math.min(5, fz + 1)) : fz;
     if (wantZ !== zoom) { zoom = wantZ; resize(); }
     if (userPan > 0) userPan -= dt;
     else {
       const fs = focus && (focus === 'maker' ? makerSpot() : spots([me.x, me.y]).find((x) => x.panel === focus));
       const [px, py] = fs ? at(fs.look[0], fs.look[1]) : at(me.x, me.y), fitW = rtW >= ROOM_W, fitH = rtH >= ROOM_H, k = reduce ? 1 : Math.min(1, dt * 3);
-      const tx = fs ? px : fitW ? ROOM_W / 2 : Math.max(rtW / 2 - 20, Math.min(ROOM_W - rtW / 2 + 20, px));
-      const ty = fs ? py - 18 : fitH ? ROOM_H / 2 + 6 : Math.max(rtH / 2 - 20, Math.min(ROOM_H - rtH / 2 + 30, py - 20));
+      const tx = fs || follow ? px : fitW ? ROOM_W / 2 : Math.max(rtW / 2 - 20, Math.min(ROOM_W - rtW / 2 + 20, px));
+      const ty = fs || follow ? py - 18 : fitH ? ROOM_H / 2 + 6 : Math.max(rtH / 2 - 20, Math.min(ROOM_H - rtH / 2 + 30, py - 20));
       cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
     }
     const ox = Math.floor(rtW / 2 - cam.x), oy = Math.floor(rtH / 2 - cam.y), fx = (rtW / 2 - cam.x) - ox, fy = (rtH / 2 - cam.y) - oy;
@@ -352,7 +352,7 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
     if (skyW !== rtW || skyH !== rtH) { skyW = rtW; skyH = rtH; swap(sky, texOf(bakeSky(rtW, rtH, time))); }
     const oy0 = Math.floor(rtH / 2 - (ROOM_H / 2 + 6)), ox0 = Math.floor(rtW / 2 - ROOM_W / 2), hz = oy0 + ROOM_OY + 40;
     far.width = nearL.width = rtW; far.tilePosition.x = Math.round((ox - ox0) * 0.25); nearL.tilePosition.x = Math.round((ox - ox0) * 0.5 + 140);
-    far.y = Math.round(hz - 150 + (oy - oy0) * 0.25); nearL.y = Math.round(hz - 110 + (oy - oy0) * 0.5);
+    far.y = Math.round(hz - 150 + (oy - oy0) * 0.25); nearL.y = Math.round(hz - 165 + (oy - oy0) * 0.5);
     far.height = nearL.height = 260;
     ground.x = 0; ground.y = nearL.y + 260; ground.width = rtW; ground.height = Math.max(0, rtH - ground.y);
     app.renderer.render({ container: back, target: rtWorld, clear: true, clearColor: [0, 0, 0, 1] });

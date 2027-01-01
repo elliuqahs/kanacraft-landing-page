@@ -3,7 +3,7 @@ import { R } from '../palette';
 import { iso } from '../iso';
 import { ROOM_OX, ROOM_OY, ROOM_W, ROOM_H, RX, RY, WH, U, type TimeKey } from './room';
 
-/** The city around the room: sky, two skyline layers, and the kos building below our floor. */
+/** The village around the room: sky, far mountains, near hills with rice terraces, and the kos house below our floor. */
 const hash = (x: number, y: number) => { let h = x * 374761393 + y * 668265263; h = (h ^ (h >> 13)) * 1274126177; return ((h ^ (h >> 16)) >>> 0) / 4294967296; };
 const litShare = (t: TimeKey) => (t === 'night' ? 0.5 : t === 'dusk' ? 0.32 : t === 'dawn' ? 0.12 : 0.04);
 
@@ -24,48 +24,67 @@ export function bakeSky(w: number, h: number, t: TimeKey): Pix {
   else if (t === 'dusk' || t === 'dawn') { for (let y = -8; y <= 8; y++) for (let x = -8; x <= 8; x++) if (Math.hypot(x, y) <= 8) p.set(cx + x, cy + 30 + y, Math.hypot(x, y) > 6.5 ? R.dusk[3] : R.dusk[4]); }
   return p;
 }
-/** repeating skyline strip; layer 0 far, 1 near. Bottom rows solid so it can sit on a ground fill. */
+const TAU = Math.PI * 2;
+/** ground colour under the near hills, per time (engine tints the fill below the strip with it) */
+export const groundHex = (t: TimeKey) => (t === 'night' ? '#17303A' : t === 'dusk' ? '#1F4F48' : '#2F7A52');
+/** repeating village strip; layer 0 far mountains, 1 near hills with rice terraces, palms and houses. Bottom rows solid. */
 export function bakeSkyline(layer: 0 | 1, t: TimeKey, W = 480, H = 260): Pix {
-  const p = new Pix(W, H), rand = rng(layer ? 77 : 31), lit = litShare(t);
-  const body = layer ? (t === 'night' ? R.city[0] : t === 'dusk' ? R.dusk[0] : R.city[2]) : (t === 'night' ? R.city[1] : t === 'dusk' ? R.dusk[1] : R.city[3]);
-  const edge = layer ? (t === 'night' ? R.city[1] : R.city[3]) : (t === 'night' ? R.city[2] : R.city[4]);
-  let x = 0;
-  while (x < W) {
-    const bw = layer ? 18 + Math.floor(rand() * 26) : 12 + Math.floor(rand() * 20), bh = (layer ? 30 + Math.floor(rand() * 70) : 60 + Math.floor(rand() * 85)) + H - 150, gap = layer ? Math.floor(rand() * 6) : 0;
-    const w = Math.min(bw, W - x), top = H - bh, seed = Math.floor(rand() * 1e6);
-    for (let i = 0; i < w; i++) for (let y = top; y < H; y++) {
-      let c = i === 0 || y === top ? edge : body;
-      const wx = (i - 2) % (layer ? 5 : 4), wy = (y - top - 3) % (layer ? 6 : 5);
-      if (i > 1 && i < w - 2 && y > top + 2 && wx >= 0 && wx < 2 && wy >= 0 && wy < (layer ? 3 : 2)) { const k = hash(seed + Math.floor((i - 2) / (layer ? 5 : 4)), Math.floor((y - top - 3) / (layer ? 6 : 5))); if (k < lit) c = k < lit * 0.5 ? R.glow[0] : R.honey[3]; else if (t !== 'night') c = layer ? R.city[1] : R.city[2]; }
-      p.set(x + i, y, c);
+  const p = new Pix(W, H), rand = rng(layer ? 77 : 31), lit = litShare(t) + 0.2, night = t === 'night', dusk = t === 'dusk';
+  if (layer === 0) {
+    const body = night ? R.city[1] : dusk ? R.dusk[1] : R.city[3], lite = night ? R.city[2] : dusk ? R.dusk[2] : R.city[4], dark = night ? R.city[0] : dusk ? R.dusk[0] : R.city[2];
+    for (let x = 0; x < W; x++) {
+      const ridge = 52 + 12 * Math.sin(TAU * x / W * 3) + 7 * Math.sin(TAU * x / W * 7 + 1), vol = Math.min(150, 168 - Math.abs(x - 150) * 0.95);
+      const h = Math.max(ridge, vol), top = Math.round(H - 110 - h);
+      for (let y = Math.max(0, top); y < H; y++) { const slope = x < 150 && vol >= ridge; p.set(x, y, y === top ? lite : slope && (y - top) < 60 && bayer(x, y) < 0.5 ? lite : (y - top) > 70 && bayer(x, y) < 0.5 ? dark : body); }
     }
-    if (!layer && bh > 120 + H - 150 && w > 6) { p.set(x + (w >> 1), top - 1, edge); p.set(x + (w >> 1), top - 2, edge); p.set(x + (w >> 1), top - 3, R.red[3]); }
-    x += w + gap;
+    return p;
+  }
+  const g = night ? [R.leaf[0], R.city[0], R.leaf[1]] : dusk ? [R.leaf[1], R.dusk[0], R.leaf[2]] : [R.leaf[3], R.leaf[4], R.leaf[2]];
+  const ground = night ? R.leaf[0] : dusk ? R.leaf[1] : R.leaf[2];
+  const hill = (x: number) => Math.round(118 + 16 * Math.sin(TAU * x / W * 2) + 7 * Math.sin(TAU * x / W * 5 + 1));
+  for (let x = 0; x < W; x++) {
+    const top = H - hill(x);
+    for (let y = top; y < H; y++) { const d = y - top; let c = d > 96 ? ground : (d % 8 === 0 ? g[2] : (Math.floor(d / 8) % 2 ? g[0] : g[1])); if (d > 0 && d % 8 !== 0 && bayer(x, y) < 0.18) c = g[2]; p.set(x, y, c); }
+  }
+  // houses: white walls, red tile roofs, a window that may be lit
+  for (let i = 0; i < 5; i++) {
+    const hx = Math.floor(rand() * (W - 20)), hy = H - hill(hx + 8) + 6, wall = night ? R.city[1] : dusk ? R.plaster[1] : R.paper[2], roof = night ? R.red[0] : R.red[2];
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 16; x++) p.set(hx + x, hy - y, wall);
+    for (let y = 0; y < 5; y++) for (let x = -1 - (4 - y); x < 17 + (4 - y) - 8; x++) p.set(hx + x + 4, hy - 8 - y, roof);
+    const on = rand() < lit; p.rect(hx + 4, hy - 5, 3, 3, on && t !== 'noon' ? R.glow[0] : R.ink[1]); p.rect(hx + 10, hy - 6, 3, 6, night ? R.oak[0] : R.oak[1]);
+  }
+  // coconut palms
+  let x = 6 + Math.floor(rand() * 20);
+  while (x < W - 8) {
+    const base = H - hill(x) + 4, h = 24 + Math.floor(rand() * 14), lean = rand() < 0.5 ? -1 : 1, trunk = night ? R.city[0] : R.oak[1], frond = night ? R.leaf[0] : dusk ? R.leaf[1] : R.leaf[2], lite = night ? R.leaf[1] : R.leaf[3];
+    let tx = x;
+    for (let y = 0; y < h; y++) { if (y % 9 === 8) tx += lean; p.set(tx, base - y, trunk); }
+    const top = base - h;
+    for (const [dx, dy] of [[-1, 0], [1, 0], [-1, -1], [1, -1], [0, 1]]) for (let k = 1; k < 8; k++) { const fx = tx + dx * k, fy = top + dy * Math.floor(k / 3) + Math.floor(k * k / 14); p.set(fx, fy, k < 3 ? lite : frond); if (k > 4) p.set(fx, fy + 1, frond); }
+    p.set(tx, top, lite); p.set(tx - 1, top + 2, R.oak[0]); p.set(tx + 1, top + 2, R.oak[0]);
+    x += 22 + Math.floor(rand() * 48);
   }
   return p;
 }
-export const FACADE_D = WH * 3 + 30;
-/** the kos building under our floor: two outer walls going down, one row of rooms per floor */
+export const FACADE_D = WH + 22;
+/** the kos house under our floor: one storey of plaster with wooden windows, a stone plinth, grass at the foot */
 export function bakeFacade(t: TimeKey): Pix {
   const p = new Pix(ROOM_W, ROOM_H + FACADE_D), X = RX * U, Y = RY * U, lit = litShare(t) + 0.15;
   const faceColor = (u: number, z: number, side: 0 | 1, len: number) => {
     const d = -z - 4; // depth below the slab
-    const fl = Math.floor(d / WH), fz = d % WH;
-    const shade = side ? R.plaster[1] : R.plaster[2], dark = side ? R.plaster[0] : R.plaster[1];
-    if (fz < 3) return side ? R.oak[0] : R.oak[1]; // ledge between floors
-    const fog = d / FACADE_D + (bayer(u, d) - 0.5) * 0.3;
-    // windows: one per 40 units, centred on the face
-    const n = Math.max(1, Math.floor(len / 40)), cell = len / n, k = Math.floor(u / cell), wu = u - k * cell - (cell - 26) / 2;
-    if (wu >= 0 && wu < 26 && fz >= 18 && fz < 52) {
-      const a = wu, b = fz - 18, on = hash(k + side * 17, fl) < lit;
-      if (a < 2 || a >= 24 || b < 2 || b >= 32) return R.oak[0];
-      if ((a - 2) % 6 === 5) return R.metal[1]; // teralis bars
-      if (on) return b > 24 ? R.honey[2] : (a + b) % 7 === 0 ? R.glow[1] : R.glow[0];
-      return hash(k, fl + 9) < 0.5 ? R.city[1] : R.ink[1];
+    const shade = side ? R.plaster[2] : R.plaster[3], dark = side ? R.plaster[1] : R.plaster[2];
+    if (d < 3) return side ? R.oak[0] : R.oak[1];
+    if (d >= WH + 8) return (hash(u, d) < 0.5 || d > WH + 14) ? (t === 'night' ? R.leaf[0] : R.leaf[2]) : R.leaf[3]; // grass
+    if (d >= WH) return ((u + (Math.floor(d / 4) % 2) * 5) % 10 === 0 || d % 4 === 0) ? R.metal[2] : R.metal[3]; // stone plinth
+    const n = Math.max(1, Math.floor(len / 44)), cell = len / n, k = Math.floor(u / cell), wu = u - k * cell - (cell - 24) / 2;
+    if (wu >= 0 && wu < 24 && d >= 16 && d < 50) {
+      const a = wu, b = d - 16, on = hash(k + side * 17, 1) < lit;
+      if (a < 2 || a >= 22 || b < 2 || b >= 32) return R.wood[2];
+      if (a === 11 || a === 12 || b === 16) return R.wood[1];
+      if (on) return b > 24 ? R.honey[2] : R.glow[0];
+      return R.ink[1];
     }
-    // AC unit under some windows
-    if (hash(k + side * 5, fl + 3) < 0.45 && wu >= 4 && wu < 20 && fz >= 56 && fz < 66) return wu < 5 || wu >= 19 || fz === 56 ? R.metal[2] : (wu % 3 === 0 ? R.metal[3] : R.paper[2]);
-    return fog > 0.75 ? dark : shade;
+    return (bayer(u, d) < 0.25 && d > WH - 18) ? dark : shade;
   };
   const ox = ROOM_OX, oy = ROOM_OY;
   for (let z = -5; z >= -FACADE_D; z--) {

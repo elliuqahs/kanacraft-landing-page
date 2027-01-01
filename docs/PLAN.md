@@ -1,6 +1,6 @@
 # KanaCraft room · plan
 
-Concept: our workshop is a kos room in the middle of the city, drawn as an isometric pixel-art room. Visitors look around, open what is on the shelf (Sakuin, about, contact) as a small walking avatar. The room layout is ours and fixed; visitors do not edit it. The maker at the desk runs a daily routine.
+Concept: our workshop is a kos room in a quiet village, drawn as an isometric pixel-art room. Visitors look around, open what is on the shelf (Sakuin, about, contact) as a small walking avatar. The room layout is ours and fixed; visitors do not edit it. The maker at the desk runs a daily routine.
 Adapted from the island brief: same rendering and sprite generation rules only (no island editing); the island terrain, ocean, terraces and seasons outdoors are replaced by the room, its window view and weather outside the window.
 
 ## Stack
@@ -32,7 +32,9 @@ Next.js 16 (App Router) · TypeScript strict · PixiJS v8 · zustand · Tweakpan
    - The maker codes, wanders to shelf/plant/window/board, codes again.
    - Generated lo-fi loop (electric-piano chords, bass, swung drums, vinyl crackle, tape wobble; no samples) and soft keyboard ticks, muted until turned on. Screenshot. Wheel zoom, drag pan.
 2b. **Story page (done):** text column (EN/ID, real HTML for search and screen readers) beside a sticky room. The section in the middle of the reading area sets `focus`; the camera zooms one step and frames that object (desk, Sakuin shelf, bookshelf, note board). Mobile: room on top (58vh), text below. Room auto-fits its integer zoom. WASD anywhere, arrow keys when the room has focus; no wheel zoom (page scrolls).
-   - City around the room: dithered sky per time (stars, moon, sun), two parallax skyline strips with lit windows, and the kos building under our floor (ledges, windows with teralis, AC units).
+   - Village around the room: dithered sky per time (stars, moon, sun), far mountains with a volcano, near hills with rice terraces, coconut palms and small houses (parallax), and the kos house under our floor (one storey, wooden windows, stone plinth, grass). The window view matches (hills, rice field, palms, the odd train).
+   - Camera: walking (WASD or click) makes it follow the visitor; scrolling the page hands it back to the story.
+   - Shelf section lists projects as cards that link to each project's own page; no per-project contact details here.
    - Story sections: what we do, Sakuin features, how we work, about this room (controls), contact; pixel icons, chips, header with EN/ID.
    - Collision: people do not walk through each other (wait, then re-route around); items are depth-sorted topologically so people draw behind/in front correctly.
 3. Depth sort debug overlay; split slices for long furniture if a sort bug shows up.
