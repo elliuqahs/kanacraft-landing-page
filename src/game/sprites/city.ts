@@ -27,34 +27,32 @@ export function bakeSky(w: number, h: number, t: TimeKey): Pix {
 /** City skyline strip (repeats horizontally). layer 0: hazy far towers; layer 1: mid-rise blocks with window grids and
  *  rooftop kit (water tanks, antennas, AC boxes). */
 export function bakeSkyline(layer: 0 | 1, t: TimeKey, W = 512, H = 380): { body: Pix } {
-  const p = new Pix(W, H), rand = rng(layer ? 77 : 31), night = t === 'night', dusk = t === 'dusk';
-  const lit = night ? 0.42 : dusk ? 0.22 : 0.03;
-  const C = layer === 0
-    ? { body: night ? R.city[1] : dusk ? R.dusk[1] : R.city[3], edge: night ? R.city[2] : dusk ? R.dusk[2] : R.city[4], win: night ? R.city[0] : dusk ? R.dusk[0] : R.city[2] }
-    : { body: night ? R.city[0] : dusk ? R.dusk[0] : R.city[2], edge: night ? R.city[1] : dusk ? R.dusk[1] : R.city[3], win: night ? R.metal[1] : dusk ? R.city[0] : R.city[1] };
-  let x = 0;
-  while (x < W) {
-    const bw = Math.min(W - x, layer ? 22 + Math.floor(rand() * 30) : 14 + Math.floor(rand() * 22));
-    const bh = (layer ? 40 + Math.floor(rand() * 80) : 80 + Math.floor(rand() * 90)) + H - 170, top = H - bh, seed = Math.floor(rand() * 1e6);
-    const gx = layer ? 5 : 4, gy = layer ? 7 : 5, ww = layer ? 3 : 2, wh = layer ? 4 : 2;
-    for (let i = 0; i < bw; i++) for (let y = top; y < H; y++) {
-      let c = i < 2 ? C.edge : y === top ? C.edge : C.body;
-      const cx = i - 3, cy = y - top - 5;
-      if (i > 2 && i < bw - 3 && cy >= 0 && cx % gx < ww && cy % gy < wh) {
-        const k = hash(seed + Math.floor(cx / gx), Math.floor(cy / gy));
-        if (k < lit) { c = k < lit * 0.55 ? R.glow[0] : R.honey[3]; }
-        else c = !night && !dusk && layer && k > 0.86 ? R.sky[4] : C.win;
+  // distant towers, drawn as isometric boxes (left face, right face, roof) so they face the same way as our block
+  const p = new Pix(W, H), rand = rng(layer ? 77 : 31), night = t === 'night', dusk = t === 'dusk', lit = night ? 0.4 : dusk ? 0.2 : 0.03;
+  const L = night ? R.city[1] : dusk ? R.dusk[1] : R.city[3], Rt = night ? R.city[0] : dusk ? R.dusk[0] : R.city[2], roof = night ? R.city[2] : dusk ? R.dusk[2] : R.city[4], win = night ? R.metal[1] : dusk ? R.dusk[0] : R.city[2];
+  let x = -20;
+  while (x < W + 20) {
+    const a = 10 + Math.floor(rand() * 16), b = 8 + Math.floor(rand() * 14), bh = 40 + Math.floor(rand() * 110) + H - 170, top = H - bh, seed = Math.floor(rand() * 1e6);
+    for (let i = 0; i <= a + b; i++) {
+      const faceTop = i <= a ? top + i * 0.5 : top + a * 0.5 - (i - a) * 0.5, roofTop = i <= b ? top - i * 0.5 : top - b * 0.5 + (i - b) * 0.5;
+      const px = ((x + i) % W + W) % W;
+      for (let y = Math.ceil(roofTop); y < H; y++) {
+        let c: number;
+        if (y < faceTop) c = roof;
+        else {
+          const left = i <= a, fy = y - Math.ceil(faceTop), col = left ? i : i - a;
+          c = left ? L : Rt;
+          if (fy > 3 && col > 1 && col < (left ? a : b) - 1 && col % 3 < 2 && fy % 5 < 2) { const k = hash(seed + col + (left ? 0 : 99), Math.floor(fy / 5)); c = k < lit ? (k < lit * 0.5 ? R.glow[0] : R.honey[3]) : win; }
+        }
+        p.set(px, y, c);
       }
-      p.set(x + i, y, c);
     }
-    const r = rand(), mid = x + (bw >> 1);
-    if (layer && r < 0.35 && bw > 14) { for (let j = 0; j < 7; j++) for (let i = -4; i <= 4; i++) p.set(mid + i, top - 4 - j, i < -1 ? C.edge : C.body); for (let j = 0; j < 4; j++) { p.set(mid - 3, top - j, C.body); p.set(mid + 3, top - j, C.body); } }
-    else if (r < 0.6 && bw > 8) { const h = layer ? 10 : 16; for (let j = 1; j <= h; j++) p.set(mid, top - j, C.edge); p.set(mid, top - h - 1, R.red[3]); }
-    else if (layer && r < 0.8 && bw > 12) { p.rect(x + 4, top - 4, 7, 4, C.edge); p.rect(x + 5, top - 3, 5, 2, C.body); }
-    x += bw + (layer ? Math.floor(rand() * 3) : 0);
+    if (rand() < 0.35) { const mx = ((x + b) % W + W) % W, mt = Math.ceil(top - b * 0.5); for (let j = 1; j <= 10; j++) p.set(mx, mt - j, roof); p.set(mx, mt - 11, R.red[3]); }
+    x += a + b - 4 + Math.floor(rand() * 6);
   }
   return { body: p };
 }
+
 export const FACADE_D = WH * 3 + 30;
 const litShare = (t: TimeKey) => (t === 'night' ? 0.5 : t === 'dusk' ? 0.32 : t === 'dawn' ? 0.12 : 0.04);
 /** the apartment block under our room: white floor slabs, concrete columns, full-height glazing with glass balconies */
@@ -99,4 +97,63 @@ export function bakeCloud(w: number, seed: number): Pix {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let inside = false, top = 1; for (const [cx, cy, r] of blobs) { const d = Math.hypot(x - cx, (y - cy) * 1.2) / r; if (d < 1) { inside = true; top = Math.min(top, (y - (cy - r)) / (r * 2)); } } if (inside && y < h - 1) p.set(x, y, top < 0.35 ? R.paper[4] : bayer(x, y) < 0.5 && top > 0.55 ? R.sky[4] : R.paper[3]); }
   for (let x = 0; x < w; x++) for (let y = h - 1; y >= 0; y--) if (p.get(x, y)) { p.set(x, y, R.sky[4]); break; }
   return p;
+}
+
+/** The blocks around ours, in the same isometric view: towers on a street grid, each with two lit faces and a roof.
+ *  World (room) screen space, widened by CITY_PX / CITY_PY. Blocks in front of ours are left out so they never cover the room. */
+export const CITY_PX = 760, CITY_PY = 620;
+export function bakeIsoCity(t: TimeKey, seed = 21): { body: Pix; glow: Pix } {
+  const W = ROOM_W + CITY_PX * 2, H = ROOM_H + FACADE_D + CITY_PY + 260, p = new Pix(W, H), g = new Pix(W, H), rand = rng(seed);
+  const ox = ROOM_OX + CITY_PX, oy = ROOM_OY + CITY_PY, day = t === 'noon' || t === 'dawn', lit = litShare(t) * 0.55, G = -FACADE_D - 300;
+  const S = (x: number, y: number, z: number): [number, number] => [ox + x - y, oy + (x + y) / 2 - z];
+  const warm = (x: number, y: number, c: number) => { if (!day) g.set(x, y, R.glow[0]); return c; };
+  /** face texture. d = units below the roof, u = units along the face, kind: 0 apartment, 1 office glass, 2 older block */
+  const tex = (u: number, d: number, side: 0 | 1, len: number, kind: number, id: number, sx: number, sy: number) => {
+    const wall = side ? R.plaster[1] : R.plaster[2], lite = side ? R.plaster[2] : R.plaster[3];
+    if (d < 3) return lite; // parapet
+    const fl = Math.floor(d / 36), fz = d % 36;
+    if (kind === 1) { // office: curtain wall grid
+      const col = Math.floor(u / 12), cu = u % 12, on = hash(id * 31 + col + side * 7, fl) < lit;
+      if (cu === 0 || fz === 0) return R.metal[side ? 1 : 2];
+      if (on && !day) return warm(sx, sy, fz > 24 ? R.honey[3] : R.glow[0]);
+      if (day && (u + d) % 40 < 4) return R.sky[4];
+      return side ? R.city[1] : R.city[2];
+    }
+    if (fz < 4) return kind === 0 ? lite : wall; // floor line
+    const bay = kind === 0 ? 28 : 18, k = Math.floor(u / bay), bu = u % bay, on = hash(id * 17 + k + side * 5, fl) < lit;
+    if (kind === 0 ? (bu < 3) : (bu < 5 || bu > 14 || fz < 10 || fz > 28)) return fz > 30 && kind === 0 ? wall : (bu < 3 && kind === 0 ? lite : wall);
+    if (kind === 0 && fz >= 24 && fz < 32) return fz === 24 ? R.metal[3] : (bu % 5 === 0 ? R.metal[2] : day ? R.city[3] : R.metal[1]); // balcony rail
+    if (on && !day) return warm(sx, sy, fz > 20 ? R.honey[3] : R.glow[0]);
+    if (day && (bu + fz) % 22 < 2) return R.sky[4];
+    return day ? (side ? R.city[1] : R.city[2]) : (side ? R.ink[0] : R.city[0]);
+  };
+  const tower = (x0: number, y0: number, x1: number, y1: number, h: number, kind: number, id: number) => {
+    const top = G + h;
+    // left-front face (y = y1) and right-front face (x = x1)
+    p.poly([S(x0, y1, top), S(x1, y1, top), S(x1, y1, G), S(x0, y1, G)], (sx, sy) => { const u = sx - ox + y1, z = (u + y1) / 2 - (sy - oy); return tex(Math.floor(u - x0), Math.floor(top - z), 0, x1 - x0, kind, id, sx, sy); });
+    p.poly([S(x1, y0, top), S(x1, y1, top), S(x1, y1, G), S(x1, y0, G)], (sx, sy) => { const v = x1 - (sx - ox), z = (x1 + v) / 2 - (sy - oy); return tex(Math.floor(y1 - v), Math.floor(top - z), 1, y1 - y0, kind, id, sx, sy); });
+    // roof with a parapet line and some rooftop kit
+    p.poly([S(x0, y0, top), S(x1, y0, top), S(x1, y1, top), S(x0, y1, top)], (sx, sy) => { const a = sx - ox, b = sy - oy + top, u = b + a / 2, v = b - a / 2; return (u > x1 - 4 || v > y1 - 4 || u < x0 + 3 || v < y0 + 3) ? R.plaster[3] : R.metal[4]; });
+    const box = (u: number, v: number, w: number, dd: number, hh: number, c: [number, number, number]) => {
+      p.poly([S(u, v, top + hh), S(u + w, v, top + hh), S(u + w, v + dd, top + hh), S(u, v + dd, top + hh)], c[0]);
+      p.poly([S(u, v + dd, top + hh), S(u + w, v + dd, top + hh), S(u + w, v + dd, top), S(u, v + dd, top)], c[1]);
+      p.poly([S(u + w, v, top + hh), S(u + w, v + dd, top + hh), S(u + w, v + dd, top), S(u + w, v, top)], c[2]);
+    };
+    const r = rand();
+    if (r < 0.5) box(x0 + 16, y0 + 16, 24, 24, 14, [R.ink[4], R.ink[3], R.ink[2]]); // water tank
+    if (r > 0.3) box(x1 - 40, y0 + 20, 18, 14, 8, [R.paper[3], R.paper[1], R.paper[2]]); // AC / lift room
+    if (r > 0.75) { const [ax, ay] = S((x0 + x1) / 2, (y0 + y1) / 2, top); for (let j = 0; j < 30; j++) p.set(Math.round(ax), Math.round(ay - j), R.metal[2]); p.set(Math.round(ax), Math.round(ay - 30), R.red[3]); if (!day) g.set(Math.round(ax), Math.round(ay - 30), R.red[3]); }
+  };
+  const P = 240, cells: [number, number][] = [];
+  for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) if (!(i === 0 && j === 0) && (i + j >= -4) && (i + j < 0 || Math.abs(i - j) >= 2 + i + j)) cells.push([i, j]);
+  cells.sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]));
+  let id = 0;
+  for (const [i, j] of cells) {
+    const w = 128 + Math.floor(rand() * 48), d = 112 + Math.floor(rand() * 40), x0 = i * P + (160 - w) / 2, y0 = j * P + (128 - d) / 2;
+    const sum = i + j, h = Math.round(sum < 0 ? Math.max(150, 430 + sum * 85 + rand() * 110) : 300 + rand() * 200), kind = Math.floor(rand() * 3); // further back = lower, so the sky stays open above our roof
+    tower(x0, y0, x0 + w, y0 + d, h, kind, id++);
+  }
+  const X = RX * U, Y = RY * U;
+  g.poly([S(0, Y, WH), S(0, 0, WH), S(X, 0, WH), S(X, 0, -FACADE_D), S(X, Y, -FACADE_D), S(0, Y, -FACADE_D)], 0);
+  return { body: p, glow: g };
 }
