@@ -18,6 +18,7 @@ export const RAMPS = {
   sky:     ['#0E1030', '#1F2558', '#3A4A8E', '#7EC0EE', '#B4DCF6', '#E3F3FC'],
   dusk:    ['#4A1E48', '#A8405A', '#E8735A', '#F6A66E', '#FBD7A0'],
   glow:    ['#FFD77A', '#FFF1C2'],
+  blossom: ['#5A2440', '#8E3A5C', '#C45A80', '#E888A6', '#F6B8CB', '#FDE2EA'],
 } as const;
 export type RampName = keyof typeof RAMPS;
 

@@ -27,57 +27,81 @@ export function bakeSky(w: number, h: number, t: TimeKey): Pix {
 }
 /** ground colour around the house, per time */
 export const groundHex = (t: TimeKey) => (t === 'night' ? '#1F4F48' : t === 'dusk' ? '#2F7A52' : '#4E9E5C');
-export const TREE_PAD = 130;
-/** trees and bushes beside the house, in room screen space widened by TREE_PAD on both sides.
- *  back: drawn behind the house (peeking past its walls), front: beside it at the foot. */
+export const TREE_PAD = 150;
+/** Trees around the house (pixel-art rules: 4–6 tone ramps lit from the top-left, dithered tone edges, selective outline).
+ *  back: forest behind the house, front: beside it at the foot. Room screen space widened by TREE_PAD. */
 export function bakeTrees(seed = 5): { back: Pix; front: Pix } {
   const W = ROOM_W + TREE_PAD * 2, H = ROOM_H + FACADE_D + 30, rand = rng(seed);
   const back = new Pix(W, H), front = new Pix(W, H), X = RX * U, Y = RY * U, D = FACADE_D;
-  const at = (sx: number, sy: number): [number, number] => [ROOM_OX + TREE_PAD + sx, ROOM_OY + sy];
-  const shade = (p: Pix, x: number, y: number, rx: number) => { for (let j = -3; j <= 3; j++) for (let i = -rx; i <= rx; i++) if ((i * i) / (rx * rx) + (j * j) / 9 <= 1 && bayer(x + i, y + j) < 0.6) p.set(x + i, y + j, R.leaf[1]); };
-  const tree = (p: Pix, x: number, y: number, h: number, r: number) => {
+  const at = (sx: number, sy: number): [number, number] => [Math.round(ROOM_OX + TREE_PAD + sx), Math.round(ROOM_OY + sy)];
+  const shade = (p: Pix, x: number, y: number, rx: number) => { for (let j = -3; j <= 3; j++) for (let i = -rx; i <= rx; i++) if ((i * i) / (rx * rx) + (j * j) / 9 <= 1 && bayer(x + i, y + j) < 0.55 && !p.get(x + i, y + j)) p.set(x + i, y + j, R.leaf[1]); };
+  /** conifer: stacked jagged tiers, light side left, each tier's skirt in shadow of the one above */
+  const pine = (p: Pix, x: number, y: number, h: number) => {
+    shade(p, x, y, Math.round(h * 0.22));
+    for (let j = 0; j < 6; j++) { p.set(x - 1, y - j, R.oak[1]); p.set(x, y - j, R.oak[2]); }
+    const tiers = 4 + Math.floor(h / 30), top = y - h, base = y - 5;
+    for (let t = 0; t < tiers; t++) {
+      const ty0 = top + Math.round((base - top) * (t / tiers) * 0.85), ty1 = top + Math.round((base - top) * ((t + 1) / tiers)) + 2, hw = 3 + (h * 0.3) * ((t + 1) / tiers);
+      for (let yy = ty0; yy <= ty1; yy++) {
+        const k = (yy - ty0) / Math.max(1, ty1 - ty0), half = Math.round(hw * (0.25 + 0.75 * k));
+        for (let xx = -half; xx <= half; xx++) {
+          if (yy === ty1 && (xx + t * 3 + 40) % 4 === 0) continue; // jagged skirt
+          const u = xx / Math.max(1, half), b = bayer(x + xx, yy);
+          let c = u < -0.45 ? R.leaf[3] : u < 0.05 ? R.leaf[2] : u < 0.55 ? R.leaf[1] : R.leaf[0];
+          if (Math.abs(u + 0.45) < 0.12 && b < 0.5) c = R.leaf[2]; if (Math.abs(u - 0.55) < 0.12 && b < 0.5) c = R.leaf[1]; if (u < -0.6 && (yy + xx) % 5 === 0) c = R.leaf[4];
+          if (k > 0.82) c = u < -0.2 ? R.leaf[1] : R.leaf[0];
+          if (t === 0 && yy < ty0 + 2 && xx <= 0) c = R.leaf[4];
+          p.set(x + xx, yy, c);
+        }
+      }
+    }
+  };
+  /** cherry: dark branching trunk, blossom clumps, a few petals on the ground */
+  const sakura = (p: Pix, x: number, y: number, r: number) => {
     shade(p, x, y, r - 4);
-    for (let j = 0; j < h; j++) { p.set(x - 1, y - j, R.oak[1]); p.set(x, y - j, R.oak[2]); p.set(x + 1, y - j, R.oak[1]); }
-    const cy = y - h - r * 0.5;
-    clump(p, x - r * 0.45, cy + r * 0.25, r * 0.7, r * 0.6, [...R.leaf], rand); clump(p, x + r * 0.45, cy + r * 0.3, r * 0.7, r * 0.6, [...R.leaf], rand); clump(p, x, cy - r * 0.2, r * 0.8, r * 0.7, [...R.leaf], rand);
+    for (let j = 0; j < r * 0.9; j++) { p.set(x - 1, y - j, R.oak[0]); p.set(x, y - j, R.oak[1]); p.set(x + 1, y - j, j % 5 ? R.oak[1] : R.oak[2]); }
+    const cy = y - r * 0.9 - r * 0.45;
+    for (const [bx, by] of [[-0.5, 0.3], [0.5, 0.35]]) for (let k = 0; k < r * 0.5; k++) p.set(Math.round(x + bx * k), Math.round(y - r * 0.9 + by * k - k * 0.6), R.oak[0]);
+    const ramp = [...R.blossom];
+    clump(p, x - r * 0.55, cy + r * 0.3, r * 0.65, r * 0.5, ramp, rand); clump(p, x + r * 0.55, cy + r * 0.35, r * 0.65, r * 0.5, ramp, rand); clump(p, x, cy - r * 0.15, r * 0.85, r * 0.6, ramp, rand);
+    for (let i = 0; i < 9; i++) p.set(Math.round(x + (rand() - 0.5) * r * 2.4), Math.round(y + (rand() - 0.3) * 6), R.blossom[4]);
   };
-  const palm = (p: Pix, x: number, y: number, h: number) => {
-    shade(p, x, y, 8); let tx = x; const lean = rand() < 0.5 ? -1 : 1;
-    for (let j = 0; j < h; j++) { if (j % 10 === 9) tx += lean; p.set(tx, y - j, j % 4 === 0 ? R.oak[1] : R.oak[2]); p.set(tx + 1, y - j, R.oak[1]); }
-    const top = y - h;
-    for (const [dx, dy] of [[-1, 0], [1, 0], [-1, -0.6], [1, -0.6], [-0.4, 0.4], [0.4, 0.4]]) for (let k = 1; k < 16; k++) { const fx = Math.round(tx + dx * k), fy = Math.round(top + dy * k * 0.5 + (k * k) / 22); p.set(fx, fy, k < 5 ? R.leaf[4] : R.leaf[3]); p.set(fx, fy + 1, R.leaf[2]); }
-    p.set(tx, top + 1, R.oak[0]); p.set(tx + 2, top + 2, R.oak[0]);
+  const bush = (p: Pix, x: number, y: number, r: number, ramp: number[] = [...R.leaf]) => { shade(p, x, y + 1, r); clump(p, x, y - r * 0.5, r, r * 0.65, ramp, rand); };
+  /** stone lantern (toro) */
+  const lantern = (p: Pix, x: number, y: number) => {
+    shade(p, x, y, 6); const st = [R.metal[5], R.metal[4], R.metal[3]];
+    p.rect(x - 4, y - 2, 9, 2, st[1]); p.rect(x - 1, y - 10, 3, 8, st[1]); p.set(x - 1, y - 10, st[0]);
+    p.rect(x - 3, y - 12, 7, 2, st[1]); p.rect(x - 2, y - 18, 5, 6, st[2]); p.rect(x - 1, y - 17, 3, 3, R.glow[0]);
+    p.rect(x - 5, y - 20, 11, 2, st[1]); p.rect(x - 3, y - 22, 7, 2, st[0]); p.set(x, y - 23, st[1]);
   };
-  const bush = (p: Pix, x: number, y: number, r: number) => { shade(p, x, y + 1, r); clump(p, x, y - r * 0.5, r, r * 0.65, [...R.leaf], rand); };
-  // the house's foot: left corner (0,Y), front corner (X,Y), right corner (X,0), all at ground level
-  const [lx, ly] = iso(0, Y, -D), [rx, ry] = iso(X, 0, -D);
-  // behind: tall trees past the back corners
-  tree(back, ...at(lx + 6, ly - 46), 30, 26); palm(back, ...at(rx - 10, ry - 52), 70);
-  // beside, on the ground
-  tree(front, ...at(lx - 26, ly + 4), 24, 22); bush(front, ...at(lx - 8, ly + 12), 8); palm(front, ...at(lx - 58, ly - 8), 56); bush(front, ...at(lx - 44, ly + 14), 6);
-  tree(front, ...at(rx + 30, ry + 2), 28, 24); bush(front, ...at(rx + 10, ry + 10), 9); palm(front, ...at(rx + 66, ry - 10), 62); bush(front, ...at(rx + 52, ry + 14), 7);
-  back.selout(); front.selout();
+  const [lx, ly] = iso(0, Y, -D), [rx, ry] = iso(X, 0, -D), [bx0, by0] = iso(0, 0, -D);
+  // forest behind the house: rows of pines, tallest at the back
+  const rows: [number, number, number][] = []; for (let i = 0; i < 40; i++) rows.push([lx - 150 + rand() * (rx - lx + 300), by0 - 80 + rand() * 60, 44 + Math.floor(rand() * 46)]);
+  rows.sort((a, b) => a[1] - b[1]).forEach(([sx, sy, h]) => pine(back, ...at(sx, sy), h));
+  sakura(back, ...at(lx + 20, ly - 44), 24);
+  // beside the house
+  sakura(front, ...at(lx - 34, ly + 4), 26); bush(front, ...at(lx - 8, ly + 12), 8); pine(front, ...at(lx - 86, ly - 4), 64); bush(front, ...at(lx - 58, ly + 16), 7, [...R.blossom]); lantern(front, ...at(lx - 16, ly + 26));
+  pine(front, ...at(rx + 28, ry + 4), 70); bush(front, ...at(rx + 10, ry + 12), 9); sakura(front, ...at(rx + 76, ry - 4), 24); pine(front, ...at(rx + 118, ry - 16), 56); lantern(front, ...at(rx + 50, ry + 22));
+  void bx0; back.selout(); front.selout();
   return { back, front };
 }
 export const FACADE_D = WH + 22;
-/** the kos house under our floor: one storey of plaster with wooden windows, a stone plinth, grass at the foot */
+/** the house under our floor, Japanese style: tiled skirt roof, dark timber posts, white plaster, shoji windows, stone base */
 export function bakeFacade(t: TimeKey): Pix {
-  const p = new Pix(ROOM_W, ROOM_H + FACADE_D), X = RX * U, Y = RY * U, lit = litShare(t) + 0.15;
+  const p = new Pix(ROOM_W, ROOM_H + FACADE_D), X = RX * U, Y = RY * U, lit = litShare(t) + 0.2;
   const faceColor = (u: number, z: number, side: 0 | 1, len: number) => {
-    const d = -z - 4; // depth below the slab
-    const shade = side ? R.plaster[2] : R.plaster[3], dark = side ? R.plaster[1] : R.plaster[2];
-    if (d < 3) return side ? R.oak[0] : R.oak[1];
-    if (d >= WH + 8) return (hash(u, d) < 0.5 || d > WH + 14) ? (t === 'night' ? R.leaf[0] : R.leaf[2]) : R.leaf[3]; // grass
-    if (d >= WH) return ((u + (Math.floor(d / 4) % 2) * 5) % 10 === 0 || d % 4 === 0) ? R.metal[2] : R.metal[3]; // stone plinth
-    const n = Math.max(1, Math.floor(len / 44)), cell = len / n, k = Math.floor(u / cell), wu = u - k * cell - (cell - 24) / 2;
-    if (wu >= 0 && wu < 24 && d >= 16 && d < 50) {
-      const a = wu, b = d - 16, on = hash(k + side * 17, 1) < lit;
-      if (a < 2 || a >= 22 || b < 2 || b >= 32) return R.wood[2];
-      if (a === 11 || a === 12 || b === 16) return R.wood[1];
-      if (on) return b > 24 ? R.honey[2] : R.glow[0];
-      return R.ink[1];
-    }
-    return (bayer(u, d) < 0.25 && d > WH - 18) ? dark : shade;
+    const d = -z - 4;
+    if (d < 2) return side ? R.wood[0] : R.wood[1];
+    if (d < 12) { const row = Math.floor((d - 2) / 3), seam = (u + row * 2) % 5 === 0; return d === 11 ? R.metal[1] : (d - 2) % 3 === 2 ? R.metal[2] : seam ? R.metal[3] : (side ? R.city[2] : R.city[3]); } // tiled hisashi
+    if (d >= WH + 8) return (hash(u, d) < 0.5 || d > WH + 14) ? R.leaf[3] : R.leaf[4];
+    if (d >= WH) return ((u + (Math.floor(d / 4) % 2) * 6) % 12 === 0 || d % 4 === 0) ? R.metal[3] : R.metal[4];
+    const bay = 30, k = Math.floor(u / bay), bu = u - k * bay;
+    if (bu < 3 || u > len - 3) return bu === 0 ? R.wood[0] : R.wood[1]; // posts
+    if (d < 15 || (d >= 44 && d < 47)) return R.wood[1]; // beams
+    if (d >= 47) return (bu % 4 === 0) ? R.wood[1] : side ? R.wood[2] : R.wood[3]; // lower boards
+    const on = hash(k + side * 17, 3) < lit, shoji = k % 2 === (side ? 0 : 1);
+    if (shoji && bu >= 5 && bu < bay - 2 && d >= 18 && d < 42) { if ((bu - 5) % 6 === 0 || (d - 18) % 6 === 0) return R.wood[2]; return on && t !== 'noon' ? (d > 34 ? R.glow[0] : R.glow[1]) : R.paper[3]; }
+    return side ? R.plaster[3] : R.plaster[4];
   };
   const ox = ROOM_OX, oy = ROOM_OY;
   for (let z = -5; z >= -FACADE_D; z--) {

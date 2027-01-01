@@ -351,7 +351,7 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
     const ox = Math.floor(rtW / 2 - cam.x), oy = Math.floor(rtH / 2 - cam.y), fx = (rtW / 2 - cam.x) - ox, fy = (rtH / 2 - cam.y) - oy;
     world.x = ox; world.y = oy; lights.x = ox; lights.y = oy;
     if (skyW !== rtW || skyH !== rtH) { skyW = rtW; skyH = rtH; swap(sky, texOf(bakeSky(rtW, rtH, time))); }
-    ground.x = 0; ground.y = oy + ROOM_OY + 96; ground.width = rtW; ground.height = Math.max(0, rtH - ground.y);
+    ground.x = 0; ground.y = oy + ROOM_OY + 8; ground.width = rtW; ground.height = Math.max(0, rtH - ground.y);
     app.renderer.render({ container: back, target: rtWorld, clear: true, clearColor: [0, 0, 0, 1] });
     app.renderer.render({ container: world, target: rtWorld, clear: false });
     app.renderer.render({ container: lightsWrap, target: rtLight, clear: true, clearColor: [0, 0, 0, 1] });
