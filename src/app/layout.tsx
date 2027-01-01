@@ -4,6 +4,8 @@ import './globals.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 export const metadata: Metadata = {
+  metadataBase: new URL('https://kanacraft.com'),
+  openGraph: { title: 'KanaCraft · our workshop', description: 'A small room in the city where we build useful apps. Walk in and look around.', url: '/', siteName: 'KanaCraft', type: 'website' },
   title: 'KanaCraft · our workshop',
   description: 'KanaCraft is our workshop: a small room in the city where we build useful apps and put what we make on the shelf.',
 };
