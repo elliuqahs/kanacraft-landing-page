@@ -97,8 +97,9 @@ export function bakeRoom(rugs: Rug[]): Pix {
   // KanaCraft poster on the back-left wall
   for (let y = 54; y < 74; y++) for (let z = 30; z < 58; z++) { const e = y < 55 || y > 72 || z < 31 || z > 56; onL(y, z, e ? R.paper[4] : R.ink[2]); }
   for (let y = 57; y < 70; y++) onL(y, 35, R.red[3]);
-  const k = ['..##....', '..#...#.', '..#..#..', '..###...', '..#.#...', '..#..#..', '.##...#.'];
-  k.forEach((row, i) => [...row].forEach((ch, j) => { if (ch === '#') onL(59 + j, 52 - i * 2, R.paper[3]); if (ch === '#') onL(59 + j, 51 - i * 2, R.paper[3]); }));
+  // the back-left wall runs right→left on screen as y grows, so glyph column j sits at y = 69 − j
+  const k = ['#...#', '#..#.', '#.#..', '##...', '#.#..', '#..#.', '#...#'];
+  k.forEach((row, i) => [...row].forEach((ch, j) => { if (ch === '#') { onL(68 - j * 2, 52 - i * 2, R.paper[3]); onL(67 - j * 2, 52 - i * 2, R.paper[3]); onL(68 - j * 2, 51 - i * 2, R.paper[3]); onL(67 - j * 2, 51 - i * 2, R.paper[3]); } }));
   // string-light wire along the top of the back-right wall
   for (let x = 4; x < X - 2; x++) onR(x, WH - 6 - Math.round(Math.sin(x / 11) * 1.5 + 1.5), R.oak[1]);
   for (let x = 10, i = 0; x < X - 4; x += 14, i++) { const z = WH - 8 - Math.round(Math.sin(x / 11) * 1.5 + 1.5); onR(x, z, [R.honey[4], R.red[5], R.mint[4]][i % 3]); onR(x + 1, z, [R.honey[3], R.red[4], R.mint[3]][i % 3]); onR(x, z + 1, R.oak[1]); }

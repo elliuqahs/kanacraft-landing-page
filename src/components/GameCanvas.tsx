@@ -11,7 +11,7 @@ export default function GameCanvas() {
     if (process.env.NODE_ENV === 'development') {
       Promise.all([import('tweakpane'), import('@/game/store')]).then(([{ Pane }, { useKC }]) => {
         if (cancelled) return;
-        const p = new Pane({ title: 'KanaCraft dev' }); const s = { ...useKC.getState() };
+        const p = new Pane({ title: 'KanaCraft dev', expanded: false }); const s = { ...useKC.getState() };
         p.addBinding(s, 'zoom', { min: 2, max: 5, step: 1 }).on('change', (ev) => useKC.getState().set({ zoom: ev.value }));
         p.addBinding(s, 'time', { options: { auto: 'auto', dawn: 'dawn', noon: 'noon', dusk: 'dusk', night: 'night' } }).on('change', (ev) => useKC.getState().set({ time: ev.value }));
         (p.element.parentElement as HTMLElement).style.zIndex = '50';
@@ -20,5 +20,5 @@ export default function GameCanvas() {
     }
     return () => { cancelled = true; eng?.destroy(); pane?.dispose(); };
   }, []);
-  return <div ref={host} style={{ position: 'fixed', inset: 0, touchAction: 'none' }} aria-hidden="true" />;
+  return <div ref={host} style={{ position: 'fixed', inset: 0 }} role="application" aria-label="KanaCraft room" />;
 }

@@ -23,11 +23,15 @@ Next.js 16 (App Router) · TypeScript strict · PixiJS v8 · zustand · Tweakpan
 - `src/app/dev/sprites` every sprite and frame at 4×, noon/dusk/night, on checkerboard and floor
 
 ## Phases
-1. **Vertical slice (done, waiting for review):** room shell, planked floor, rug, window view per time, 10 furniture sprites, maker routine with walk/type frames, cat, grade filter + light map, integer zoom, drag pan, `/dev/sprites`.
-2. Depth sorting for multi-tile objects (split slices), debug sort overlay.
-3. Living room: wind through the open window (curtains, plant frames), rain/snow outside, birds on the sill, dust in the sunbeam, steam from coffee, monitor flicker, cat routine.
-4. Items registry (id, category, footprint, anchor, variants, facings, resizable axes, frames): furniture, rugs, plants, lights, posters, shelves, tech.
-5. Inventory and editing: glass toolbar (Build, Time/Weather, Music, Eraser, Undo, Redo, Screenshot), ghost preview green/red with footprint, R rotate (mirror), V variant, Esc, drag to move, Delete, command pattern undo/redo, autosave JSON to localStorage, reset/export/import.
-6. Landing content: click Sakuin pedestal, desk and board for panels (EN/ID), simple view, contact.
-7. Day/night/weather grading and audio (WebAudio room tone, rain, city, UI sounds, muted until first interaction).
-8. Polish and performance: WGSL filter for WebGPU, 60 fps check, clean console, mobile controls.
+1. **Vertical slice (done):** room shell, floor, rug, window view per time, furniture sprites, maker routine, grade filter + light map, integer zoom, drag pan, `/dev/sprites`.
+2. **Visitors + editing (done):**
+   - Look mode: click an object (Sakuin shelf, desk, poster, note board, window, door, bed, bookshelf, plant, the maker) to open its panel. EN/ID.
+   - Build mode: glass inventory with category tabs and real sprite thumbnails; grid-snapped ghost tinted green/red with an iso footprint; click to place, R rotate (2 facings, mirrored frames), V next design, Esc cancel; click a piece to select, drag to move, Delete to remove.
+   - Eraser mode. Undo/redo (Ctrl/Cmd+Z, Shift+Z). Autosave to localStorage; export/import JSON; reset.
+   - Pop + dust puff + soft sounds on place/erase; WebAudio room tone and keyboard ticks, muted until turned on. Screenshot (PNG at current zoom). Wheel to zoom.
+   - Desk and Sakuin shelf are fixed (can move, cannot delete).
+3. Depth sort debug overlay; split slices for long furniture if a sort bug shows up.
+4. Living room: curtains and plant in wind from an open window, rain/snow outside, birds on the sill, dust in the sunbeam, coffee steam, cat routine.
+5. More items: rugs (painted), posters, shelves, tech, lights (desk lamp, string lights as items); resizable desk/shelf (frontage/height) with live re-bake.
+6. Weather + season grading, audio per weather/time.
+7. Polish: WGSL filter for WebGPU, mobile touch (long-press to move), 60 fps check, simple view toggle.

@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef } from 'react';
-import { GENERATORS } from '@/game/atlas';
+import { bakeAll } from '@/game/atlas';
 import { character, LOOKS, type Baked } from '@/game/sprites/objects';
 import { PALETTE } from '@/game/palette';
 import { GRADE } from '@/game/grade';
@@ -35,7 +35,7 @@ function Tile({ b, name, t, bg }: { b: Baked; name: string; t: TimeKey; bg: 'che
   return <figure style={{ margin: 0 }}><canvas ref={ref} style={{ imageRendering: 'pixelated', display: 'block' }} /><figcaption style={{ font: '12px monospace', marginTop: 4 }}>{name} · {b.frames.length}f · {t} · {bg}</figcaption></figure>;
 }
 export default function SpriteSheet() {
-  const all: [string, Baked][] = [...Object.entries(GENERATORS).map(([k, f]) => [k, f()] as [string, Baked]), ...Object.entries(character(LOOKS.maker).sheet).map(([k, v]) => ['maker ' + k, { frames: v, ax: 0, ay: 0, fw: 1, fd: 1 }] as [string, Baked])];
+  const all: [string, Baked][] = [...Object.entries(bakeAll()), ...Object.entries(character(LOOKS.maker).sheet).map(([k, v]) => ['maker ' + k, { frames: v, ax: 0, ay: 0, fw: 1, fd: 1 }] as [string, Baked])];
   return (
     <main style={{ padding: 24, background: '#F8F6F0', color: '#1C1C20', height: '100vh', overflow: 'auto' }}>
       <h1 style={{ font: '700 20px system-ui' }}>Sprites at {Z}× · noon / dusk / night · checkerboard and floor</h1>

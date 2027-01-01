@@ -44,11 +44,12 @@ export function screens(): Baked {
   }
   const s = canvasFor(2, 1, 40, 0); return { frames, ax: s.ox, ay: s.oy, fw: 2, fd: 1 };
 }
-export function chair(): Baked {
+export function chair(v = 0): Baked {
+  const C = [R.ink, R.red, R.leaf][v % 3];
   const { p, ox, oy } = canvasFor(1, 1, 28);
   box(p, ox, oy, 2, 2, 7, rf(R.metal, 3, 2, 1), 7, 7, 0);
-  box(p, ox, oy, 10, 10, 3, rf(R.ink, 4, 3, 2), 3, 3, 7);
-  box(p, ox, oy, 10, 2, 14, rf(R.ink, 4, 3, 1), 3, 1, 10);
+  box(p, ox, oy, 10, 10, 3, rf(C, 4, 3, 2), 3, 3, 7);
+  box(p, ox, oy, 10, 2, 14, rf(C, 4, 3, 1), 3, 12, 10);
   return { frames: [finish(p)], ax: ox, ay: oy, fw: 1, fd: 1 };
 }
 export function bed(): Baked {
@@ -85,7 +86,7 @@ export function plant(seed = 5): Baked {
   for (let f = 0; f < 4; f++) {
     const { p, ox, oy } = canvasFor(1, 1, 38);
     const rand = rng(seed);
-    box(p, ox, oy, 10, 10, 9, rf(R.red, 3, 2, 1), 3, 3, 0); box(p, ox, oy, 12, 12, 2, rf(R.red, 4, 3, 2), 2, 2, 9);
+    box(p, ox, oy, 10, 10, 9, rf(R.honey, 2, 1, 0), 3, 3, 0); box(p, ox, oy, 12, 12, 2, rf(R.honey, 3, 2, 1), 2, 2, 9);
     const sway = [0, 1, 0, -1][f];
     const base: [number, number][] = [[ox + 0, oy - 14], [ox - 5, oy - 20], [ox + 5, oy - 21], [ox + 0, oy - 28]];
     base.forEach(([x, y], i) => clump(p, x + (i > 1 ? sway : 0), y, 6 - (i === 3 ? 1 : 0), 5, R.leaf, rand));
@@ -103,11 +104,11 @@ export function lamp(): Baked {
   }
   const s = canvasFor(1, 1, 46); return { frames, ax: s.ox, ay: s.oy, fw: 1, fd: 1 };
 }
-export function beanbag(): Baked {
-  const { p, ox, oy } = canvasFor(1, 1, 14);
+export function beanbag(v = 0): Baked {
+  const { p, ox, oy } = canvasFor(1, 1, 14); const C = [R.red, R.honey, R.mint][v % 3];
   for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
     const dx = (x - ox) / 15, dy = (y - (oy + 4)) / 8; const d = dx * dx + dy * dy; if (d > 1) continue;
-    const lit = -dx * 0.6 - dy * 0.8; p.set(x, y, R.red[lit > 0.35 ? 5 : lit > -0.1 ? 4 : lit > -0.5 ? 3 : 2]);
+    const lit = -dx * 0.6 - dy * 0.8; p.set(x, y, C[Math.min(C.length - 1, lit > 0.35 ? 4 : lit > -0.1 ? 3 : lit > -0.5 ? 2 : 1)]);
   }
   return { frames: [finish(p)], ax: ox, ay: oy, fw: 1, fd: 1 };
 }
@@ -185,3 +186,49 @@ export function character(look: Look): Baked & { sheet: CharSheet } {
 export const LOOKS = {
   maker: { shirt: R.ink, pants: R.metal, hair: R.hair, phones: R.honey, shoe: R.metal[1] },
 } satisfies Record<string, Look>;
+
+// ---------- composites and extra items ----------
+const overlay = (a: Pix, b: Pix) => { const p = a.clone(); p.blit(b, 0, 0); return p; };
+/** desk with animated screens baked in */
+export function deskLive(): Baked { const d = desk(), sc = screens(); return { ...d, frames: sc.frames.map((f) => overlay(d.frames[0], f)) }; }
+/** bed, optionally with the sleeping cat baked in (variant 0 = cat) */
+export function bedLive(v = 0): Baked {
+  const b = bed(); if (v % 2) return b; const c = cat();
+  return { ...b, frames: c.frames.map((cf) => { const p = b.frames[0].clone(); p.blit(cf, b.ax + 14 - c.ax, b.ay + 30 - c.ay - 14); return p; }) };
+}
+export function stool(v = 0): Baked {
+  const { p, ox, oy } = canvasFor(1, 1, 18); const C = [R.oak, R.wood, R.metal][v % 3];
+  for (const [x, y] of [[3, 3], [11, 3], [3, 11], [11, 11]]) box(p, ox, oy, 2, 2, 12, rf(C, 3, 2, 1), x, y, 0);
+  box(p, ox, oy, 12, 12, 3, rf(C, 4, 3, 2), 2, 2, 12);
+  return { frames: [finish(p)], ax: ox, ay: oy, fw: 1, fd: 1 };
+}
+export function crate(v = 0): Baked {
+  const { p, ox, oy } = canvasFor(1, 1, 16);
+  const slat = (u: number, w: number) => (Math.floor(u / 4) % 2 ? w : w + 1);
+  box(p, ox, oy, 13, 13, 12, { top: (u, w) => (v % 2 && u > 2 && u < 11 && w > 2 && w < 11 ? R.paper[3] : slat(w, 0) ? R.wood[4] : R.wood[3]), left: (u, w) => (w % 4 === 0 ? R.wood[2] : R.wood[3]), right: (u, w) => (w % 4 === 0 ? R.wood[1] : R.wood[2]) }, 1, 1, 0);
+  return { frames: [finish(p)], ax: ox, ay: oy, fw: 1, fd: 1 };
+}
+export function speaker(): Baked {
+  const frames: Pix[] = [];
+  for (let f = 0; f < 2; f++) {
+    const { p, ox, oy } = canvasFor(1, 1, 30);
+    box(p, ox, oy, 9, 9, 24, rf(R.metal, 3, 2, 1), 3, 3, 0);
+    const put = (u: number, zz: number, c: number) => { const x = 3 + u, y = 12; p.set(ox + x - y, oy + Math.floor((x + y) / 2) - zz, c); };
+    for (const [cz, r] of [[17, 2 + f], [7, 3]] as const) for (let u = 0; u < 9; u++) for (let zz = 0; zz < 24; zz++) { const d = Math.hypot(u - 4, zz - cz); if (d < r) put(u, zz, d < r - 1.5 ? R.metal[0] : R.metal[4]); }
+    frames.push(finish(p));
+  }
+  const s0 = canvasFor(1, 1, 30); return { frames, ax: s0.ox, ay: s0.oy, fw: 1, fd: 1 };
+}
+export function cactus(seed = 2): Baked {
+  const { p, ox, oy } = canvasFor(1, 1, 30); const rand = rng(seed);
+  box(p, ox, oy, 8, 8, 7, rf(R.paper, 2, 1, 0), 4, 4, 0);
+  clump(p, ox, oy - 14, 3, 7, R.leaf, rand); clump(p, ox + 4, oy - 17, 2, 3, R.leaf, rand);
+  p.set(ox, oy - 22, R.red[4]);
+  return { frames: [finish(p)], ax: ox, ay: oy, fw: 1, fd: 1 };
+}
+export function sidetable(v = 0): Baked {
+  const { p, ox, oy } = canvasFor(1, 1, 26); const W = R.oak;
+  box(p, ox, oy, 12, 12, 14, rf(W, 3, 2, 1), 2, 2, 0); box(p, ox, oy, 14, 14, 2, rf(W, 4, 3, 2), 1, 1, 14);
+  if (v % 2 === 0) { box(p, ox, oy, 4, 4, 5, rf(R.paper, 4, 3, 1), 6, 6, 16); } else { box(p, ox, oy, 8, 6, 2, rf(R.red, 4, 3, 2), 3, 5, 16); box(p, ox, oy, 7, 5, 2, rf(R.ink, 4, 3, 2), 4, 5, 18); }
+  return { frames: [finish(p)], ax: ox, ay: oy, fw: 1, fd: 1 };
+}

@@ -1,23 +1,28 @@
 import { Rectangle, Texture } from 'pixi.js';
 import type { Pix } from './pix';
-import * as G from './sprites/objects';
+import type { Baked } from './sprites/objects';
+import { ITEMS } from './items';
 
 export type SpriteDef = { key: string; frames: Texture[]; ax: number; ay: number; fw: number; fd: number; pix: Pix[] };
-/** Registry: key → generator. Any key can later be replaced by a hand-drawn sheet (same key, anchor, footprint, frames). */
-export const GENERATORS: Record<string, () => G.Baked> = {
-  desk: () => G.desk(), screens: () => G.screens(), chair: () => G.chair(), bed: () => G.bed(), bookshelf: () => G.bookshelf(),
-  plant: () => G.plant(), lamp: () => G.lamp(), beanbag: () => G.beanbag(), pedestal: () => G.pedestal(), cat: () => G.cat(),
-};
+export const spriteKey = (key: string, v: number, f: number) => `${key}:${v}:${f}`;
 
-/** shelf-pack every frame into one atlas canvas */
-export function buildAtlas(extra: Record<string, G.Baked> = {}): Map<string, SpriteDef> {
-  const baked: Record<string, G.Baked> = { ...Object.fromEntries(Object.entries(GENERATORS).map(([k, f]) => [k, f()])), ...extra };
+/** mirror a baked sprite: footprint swaps, anchor mirrors */
+export function mirrorBaked(b: Baked): Baked { const w = b.frames[0].w; return { ...b, frames: b.frames.map((p) => p.mirror()), ax: w - b.ax, fw: b.fd, fd: b.fw }; }
+
+/** every item × variant × facing, shelf-packed into one atlas. A key can be replaced by a hand-drawn sheet with the same anchor/footprint/frames. */
+export function bakeAll(extra: Record<string, Baked> = {}): Record<string, Baked> {
+  const out: Record<string, Baked> = { ...extra };
+  for (const it of ITEMS) for (let v = 0; v < it.variants; v++) { const b = it.gen(v); out[spriteKey(it.key, v, 0)] = b; out[spriteKey(it.key, v, 1)] = mirrorBaked(b); }
+  return out;
+}
+export function buildAtlas(extra: Record<string, Baked> = {}): Map<string, SpriteDef> {
+  const baked = bakeAll(extra);
   const items: { key: string; i: number; pix: Pix }[] = [];
   for (const [key, b] of Object.entries(baked)) b.frames.forEach((pix, i) => items.push({ key, i, pix }));
   items.sort((a, b) => b.pix.h - a.pix.h);
-  const W = 1024; let x = 1, y = 1, rowH = 0; const pos: [number, number][] = [];
+  const W = 2048; let x = 1, y = 1, rowH = 0; const pos: [number, number][] = [];
   for (const it of items) { if (x + it.pix.w + 1 > W) { x = 1; y += rowH + 1; rowH = 0; } pos.push([x, y]); x += it.pix.w + 1; rowH = Math.max(rowH, it.pix.h); }
-  const H = y + rowH + 1, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d')!;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = y + rowH + 1; const g = cv.getContext('2d')!;
   items.forEach((it, k) => g.drawImage(it.pix.toCanvas(), pos[k][0], pos[k][1]));
   const base = Texture.from(cv); base.source.scaleMode = 'nearest';
   const out = new Map<string, SpriteDef>();
