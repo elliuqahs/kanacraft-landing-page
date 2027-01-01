@@ -120,9 +120,9 @@ export function bakeView(time: TimeKey, t: number, seed = 9): Pix {
   const W = WIN.x1 - WIN.x0, Hh = WIN.z1 - WIN.z0;
   // skyline: 2 layers
   const far: number[] = [], near: number[] = [];
-  for (let u = 0; u < W; u++) far[u] = Math.round(13 + 5 * Math.sin(u / 11) + 3 * Math.sin(u / 4.3 + 1) + Math.max(0, 9 - Math.abs(u - 40) * 0.6)); void rand;
-  for (let u = 0; u < W; u++) near[u] = Math.round(6 + 2 * Math.sin(u / 7 + 2));
-  const pines: [number, number][] = [[4, 14], [13, 19], [22, 12], [31, 22], [44, 16], [53, 20]], blossom = [38, 8];
+  let x = 0; while (x < W) { const w = 5 + Math.floor(rand() * 8), h = 10 + Math.floor(rand() * 12); for (let i = 0; i < w; i++) far[x + i] = h; x += w; }
+  x = 0; while (x < W) { const w = 6 + Math.floor(rand() * 10), h = 4 + Math.floor(rand() * 10); for (let i = 0; i < w; i++) near[x + i] = h; x += w + Math.floor(rand() * 3); }
+  const trainX = ((t * 18) % (W + 160)) - 80;
   const lit = time === 'night' ? 0.55 : time === 'dusk' ? 0.3 : 0.05;
   for (let u = 0; u < W; u++) for (let z = 0; z < Hh; z++) {
     const zz = Hh - 1 - z; // 0 = top of window
@@ -131,11 +131,10 @@ export function bakeView(time: TimeKey, t: number, seed = 9): Pix {
     if (time === 'night' && hash(u, zz) > 0.985 && zz < 18) c = R.paper[3];
     if (time !== 'night') { const cx = ((u + t * 2) % (W + 30)) - 10; for (const [c0, cz, cw] of [[6, 7, 14], [38, 4, 10]]) { const d = (cx - c0 - cw / 2) / (cw / 2), e = (zz - cz) / 2.2; if (d * d + e * e < 1) c = e < 0 ? R.paper[4] : R.paper[3]; } }
     if (time === 'dusk' && Math.hypot(u - 14, zz - 24) < 5) c = R.dusk[4];
-    if (z < (far[u] ?? 0)) c = time === 'night' ? R.city[1] : time === 'dusk' ? R.dusk[1] : z === far[u] - 1 ? R.city[4] : R.city[3];
-    if (z < (near[u] ?? 0)) c = time === 'night' ? R.leaf[0] : time === 'dusk' ? R.leaf[1] : z % 2 ? R.leaf[4] : R.leaf[3];
-    for (const [px, ph] of pines) { const base = near[px], dz = base + ph - z, half = Math.floor(dz * 0.42) + ((dz % 4) < 1 ? 1 : 0); if (z >= base && dz >= 0 && Math.abs(u - px) <= half) c = time === 'night' ? R.leaf[0] : u - px < 0 ? R.leaf[2] : R.leaf[1]; }
-    { const [bu, bz] = blossom, d = Math.hypot((u - bu) / 7, (z - near[bu] - bz) / 5); if (d < 1) c = time === 'night' ? R.blossom[1] : d < 0.5 && u < bu ? R.blossom[4] : R.blossom[3]; if (u === bu && z >= near[bu] && z < near[bu] + bz - 3) c = R.oak[1]; }
-    if (hash(u, 3) < lit * 0.05 && z === near[u] && time !== 'noon') c = R.glow[0];
+    if (z < (far[u] ?? 0)) { c = time === 'night' ? R.city[1] : time === 'dusk' ? R.dusk[0] : R.city[3]; if (u % 2 === 1 && z % 3 === 1 && z < far[u] - 1 && hash(u, z + 50) < lit) c = R.glow[0]; }
+    if (z < (near[u] ?? 0)) { c = time === 'night' ? R.city[0] : time === 'dusk' ? R.city[1] : R.city[2]; if (u % 3 === 1 && z % 3 === 1 && z < near[u] - 1 && hash(u + 9, z) < lit) c = R.glow[1]; }
+    if (z === 3) c = time === 'night' ? R.city[2] : R.metal[3];
+    if (z >= 4 && z < 7 && u >= trainX && u < trainX + 52 && (u - trainX) % 13 !== 12) c = z === 5 ? (time === 'night' ? R.glow[0] : R.ink[4]) : R.paper[time === 'night' ? 2 : 4];
         const [a, b] = iso(WIN.x0 + u, 0, WIN.z0 + z); p.set(ox + a, oy + Math.floor(b), c);
   }
   return p;

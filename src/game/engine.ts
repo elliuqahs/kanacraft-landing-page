@@ -1,5 +1,5 @@
 import { Application, Container, RenderTexture, Sprite, Texture, TextureSource, TilingSprite } from 'pixi.js';
-import { bakeSky, bakeTrees, bakeFacade, bakeGrass, bakeCloud, TREE_PAD, FACADE_D } from './sprites/city';
+import { bakeSky, bakeSkyline, bakeRooftop, bakeCloud, ROOF_PAD } from './sprites/city';
 import { buildAtlas, spriteKey, type SpriteDef } from './atlas';
 import { gradeFilter, paletteTexture } from './filter';
 import { GRADE } from './grade';
@@ -80,30 +80,36 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
   drawView(0);
   const view = new Sprite(viewTex); view.zIndex = -3; world.addChild(view);
   const shell = new Sprite(texOf(bakeRoom(state.rugs))); shell.zIndex = -2; world.addChild(shell);
-  // around the room: sky (screen-fixed), grass to the horizon, trees beside the house, and the kos house under our floor
-  const facade = new Sprite(); facade.zIndex = -4; world.addChild(facade);
-  const trees = bakeTrees(), treeBack = new Sprite(texOf(trees.back)), treeFront = new Sprite(texOf(trees.front));
-  treeBack.x = treeFront.x = -TREE_PAD; treeBack.zIndex = -5; treeFront.zIndex = -1; world.addChild(treeBack, treeFront);
-  const back = new Container(), sky = new Sprite(), ground = new TilingSprite({ texture: texOf(bakeGrass()), width: 8, height: 8 });
-  const clouds = [[70, 0.12, 4], [46, 0.24, 2.6], [58, 0.34, 3.3]].map(([w, fy, sp], i) => ({ s: new Sprite(texOf(bakeCloud(w, 11 + i))), x: i * 140 + 20, fy, sp }));
-  back.addChild(sky, ...clouds.map((c) => c.s), ground);
-  // drifting petals (screen space, over everything) and fireflies at night (world space, beside the house)
-  const fxLayer = new Container(), petalTex = (() => { const p = new Pix(2, 2); p.set(0, 0, R.blossom[4]); p.set(1, 0, R.blossom[3]); p.set(1, 1, R.blossom[3]); return texOf(p); })();
-  const petals = reduce ? [] : Array.from({ length: 18 }, (_, i) => { const s = new Sprite(petalTex); fxLayer.addChild(s); return { s, x: Math.random() * 400, y: Math.random() * 300, v: 7 + Math.random() * 6, ph: i * 1.7 }; });
-  const flyTex = (() => { const p = new Pix(1, 1); p.set(0, 0, R.glow[1]); return texOf(p); })();
-  const flies = Array.from({ length: 12 }, (_, i) => { const left = i % 2 === 0, s = new Sprite(flyTex); s.zIndex = 997; world.addChild(s);
-    const x = left ? ROOM_OX - RY * 16 - 20 - Math.random() * 100 : ROOM_OX + RX * 16 + 20 + Math.random() * 100, y = ROOM_OY + FACADE_D + 40 + Math.random() * 90;
-    return { s, x, y, ph: Math.random() * 6, l: null as Sprite | null }; });
-  const swap = (sp: Sprite, t: Texture) => { const old = sp.texture; sp.texture = t; if (old && old !== Texture.EMPTY && old !== Texture.WHITE) old.destroy(true); };
+  // around the room: sky and clouds (screen space), two parallax skyline strips, and our rooftop
+  const roof = bakeRooftop(), roofBack = new Sprite(texOf(roof.back)), roofFront = new Sprite(texOf(roof.front));
+  roofBack.x = roofFront.x = -ROOF_PAD; roofBack.zIndex = -5; roofFront.zIndex = -1; world.addChild(roofBack, roofFront);
+  const back = new Container(), sky = new Sprite();
+  const strip = () => new TilingSprite({ texture: Texture.EMPTY, width: 8, height: 380 });
+  const far = strip(), mid = strip(), base = new Sprite(Texture.WHITE);
+  const clouds = [[70, 0.1, 4], [46, 0.2, 2.6], [58, 0.3, 3.3]].map(([w, fy, sp], i) => ({ s: new Sprite(texOf(bakeCloud(w, 11 + i))), x: i * 150 + 20, fy, sp }));
+  back.addChild(sky, ...clouds.map((c) => c.s), far, mid, base);
+  // sky life: birds by day, a blinking plane at night
+  const fxLayer = new Container();
+  const birdTex = [0, 1].map((f) => { const p = new Pix(5, 3); if (f) { p.set(0, 0, R.ink[0]); p.set(1, 1, R.ink[0]); p.set(2, 2, R.ink[0]); p.set(3, 1, R.ink[0]); p.set(4, 0, R.ink[0]); } else { p.set(0, 2, R.ink[0]); p.set(1, 1, R.ink[0]); p.set(2, 2, R.ink[0]); p.set(3, 1, R.ink[0]); p.set(4, 2, R.ink[0]); } return texOf(p); });
+  const birds = reduce ? [] : [0, 1, 2].map((i) => { const s = new Sprite(birdTex[0]); fxLayer.addChild(s); return { s, dx: -i * 7, dy: (i % 2) * 4 + i * 2, ph: i }; });
+  let flock = { x: -40, y: 40, wait: 4 };
+  const planeTex = [R.red[3], R.paper[4]].map((c) => { const p = new Pix(1, 1); p.set(0, 0, c); return texOf(p); });
+  const plane = new Sprite(planeTex[0]); fxLayer.addChild(plane); let planeX = -20;
+  const swap = (sp: Sprite | TilingSprite, t: Texture) => { const old = sp.texture; sp.texture = t; if (old && old !== Texture.EMPTY && old !== Texture.WHITE) old.destroy(true); };
   let skyW = 0, skyH = 0;
-  const bakeCity = () => { swap(facade, texOf(bakeFacade(time))); skyW = 0; };
+  const bakeCity = () => {
+    const f = bakeSkyline(0, time), m = bakeSkyline(1, time);
+    swap(far, texOf(f.body)); swap(mid, texOf(m.body)); skyW = 0;
+    base.tint = time === 'night' ? '#1C2140' : time === 'dusk' ? '#4A1E48' : '#475273';
+  };
   bakeCity();
 
   // ---------- lights ----------
   const lights = new Container(); const lightsWrap = new Container(); lightsWrap.addChild(lights);
   const LT = { warm: halo(64, '255,190,110', 0.9), cool: halo(40, '120,170,255', 0.55), mint: halo(26, '110,230,210', 0.6), tiny: halo(10, '255,200,140', 0.45) };
   const addLight = (t: Texture, x: number, y: number) => { const s = new Sprite(t); s.anchor.set(0.5); s.blendMode = 'add'; s.x = Math.round(x); s.y = Math.round(y); lights.addChild(s); return s; };
-  const bulbSprites = bulbs().map(([x, y]) => addLight(LT.tiny, x, y));
+  const bulbSprites = bulbs().map(([x, y]) => addLight(LT.tiny, x, y)), lampLights: Sprite[] = [];
+  for (const [x, y] of roof.lamps) { const l = addLight(LT.warm, x, y); l.scale.set(0.5); lampLights.push(l); }
   const beamCv = document.createElement('canvas'); beamCv.width = ROOM_W; beamCv.height = ROOM_H; const bg = beamCv.getContext('2d')!;
   const F = (fx: number, fy: number): P => [ROOM_OX + fx - fy, ROOM_OY + (fx + fy) / 2];
   bg.fillStyle = 'rgba(255,225,170,0.32)'; bg.beginPath(); [F(64, 14), F(124, 14), F(150, 70), F(90, 70)].forEach(([x, y], i) => (i ? bg.lineTo(x, y) : bg.moveTo(x, y))); bg.closePath(); bg.fill();
@@ -360,11 +366,15 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
     const ox = Math.floor(rtW / 2 - cam.x), oy = Math.floor(rtH / 2 - cam.y), fx = (rtW / 2 - cam.x) - ox, fy = (rtH / 2 - cam.y) - oy;
     world.x = ox; world.y = oy; lights.x = ox; lights.y = oy;
     if (skyW !== rtW || skyH !== rtH) { skyW = rtW; skyH = rtH; swap(sky, texOf(bakeSky(rtW, rtH, time))); }
-    const hz = ROOM_OY + FACADE_D - 78; ground.x = 0; ground.y = Math.max(0, oy + hz); ground.width = rtW; ground.height = Math.max(1, rtH - ground.y); ground.tilePosition.set(ox, oy + hz - ground.y);
-    const day = time !== 'night';
-    for (const c of clouds) { c.s.visible = day; c.x += c.sp * dt * (reduce ? 0 : 1); if (c.x > rtW + 10) c.x = -c.s.width - 10; c.s.x = Math.round(c.x); c.s.y = Math.round(rtH * c.fy + (oy - Math.floor(rtH / 2 - (ROOM_H / 2 + 6))) * 0.15); }
-    for (const p of petals) { p.y += p.v * dt; p.x += (Math.sin(clock * 1.3 + p.ph) * 8 - 5) * dt; if (p.y > rtH + 4) { p.y = -4; p.x = Math.random() * (rtW + 60); } if (p.x < -4) p.x = rtW + 2; p.s.x = Math.round(p.x); p.s.y = Math.round(p.y); p.s.visible = ((clock * 2 + p.ph) % 3) > 0.15; }
-    for (const f of flies) { const on = night && Math.sin(clock * 1.6 + f.ph * 3) > -0.2; f.s.visible = on; if (!f.l) f.l = addLight(LT.tiny, f.x, f.y); const fxp = Math.round(f.x + Math.sin(clock * 0.7 + f.ph) * 10), fyp = Math.round(f.y + Math.sin(clock * 1.1 + f.ph * 2) * 6); f.s.x = fxp; f.s.y = fyp; f.l.x = fxp; f.l.y = fyp; f.l.visible = on; }
+    const oy0 = Math.floor(rtH / 2 - (ROOM_H / 2 + 6)), ox0 = Math.floor(rtW / 2 - ROOM_W / 2), hz = oy0 + ROOM_OY + 70, day = time !== 'night';
+    far.width = mid.width = rtW; far.tilePosition.x = Math.round((ox - ox0) * 0.2); mid.tilePosition.x = Math.round((ox - ox0) * 0.45 + 160);
+    far.y = Math.round(hz - 190 + (oy - oy0) * 0.2); mid.y = Math.round(hz - 150 + (oy - oy0) * 0.45);
+    base.x = 0; base.y = mid.y + 380; base.width = rtW; base.height = Math.max(0, rtH - base.y);
+    for (const c of clouds) { c.s.visible = time !== 'night'; c.x += c.sp * dt * (reduce ? 0 : 1); if (c.x > rtW + 10) c.x = -c.s.width - 10; c.s.x = Math.round(c.x); c.s.y = Math.round(rtH * c.fy + (oy - oy0) * 0.1); }
+    if (birds.length) { if (flock.wait > 0) flock.wait -= dt; else { flock.x += 14 * dt; if (flock.x > rtW + 30) flock = { x: -30, y: 20 + Math.random() * rtH * 0.25, wait: 8 + Math.random() * 10 }; }
+      for (const b of birds) { b.s.visible = day && flock.wait <= 0; b.s.texture = birdTex[Math.floor(clock * 5 + b.ph) % 2]; b.s.x = Math.round(flock.x + b.dx); b.s.y = Math.round(flock.y + b.dy + Math.sin(clock * 2 + b.ph) * 1.5); } }
+    plane.visible = !day && !reduce; if (plane.visible) { planeX += 9 * dt; if (planeX > rtW + 20) planeX = -20; plane.x = Math.round(planeX); plane.y = Math.round(rtH * 0.14 + planeX * 0.04); plane.texture = planeTex[Math.floor(clock * 2) % 2]; plane.alpha = (clock * 2) % 1 < 0.3 ? 1 : 0.35; }
+    lampLights.forEach((l) => { l.visible = night; });
     app.renderer.render({ container: back, target: rtWorld, clear: true, clearColor: [0, 0, 0, 1] });
     app.renderer.render({ container: world, target: rtWorld, clear: false });
     app.renderer.render({ container: fxLayer, target: rtWorld, clear: false });
