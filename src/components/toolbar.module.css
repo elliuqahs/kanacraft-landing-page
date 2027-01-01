@@ -15,7 +15,9 @@ button:focus-visible,a:focus-visible{outline:2px solid #E0A63A;outline-offset:1p
 .lb{font-size:13px}
 .near{bottom:78px;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 8px;border:0;cursor:pointer;font-size:14px}
 .near kbd{display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:8px;background:#EAF4EE;color:#123;font:700 13px/1 var(--font-inter),system-ui,sans-serif;box-shadow:0 2px 0 #7A9A8C}
-@media (max-width:640px){.lb{display:none}.bar{gap:4px;padding:5px}.group button{padding:0 8px}}
+.lb{white-space:nowrap}
+@media (max-width:1180px){.lb{display:none}}
+@media (max-width:640px){.bar{gap:4px;padding:5px}.group button{padding:0 8px}}
 .scrim{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(10,10,20,.35);padding:16px}
 .panel{width:min(440px,100%);background:#F8F6F0;color:#1C1C20;border-radius:16px;padding:22px 22px 18px;box-shadow:0 0 0 4px #fff,0 0 0 5px #22348C,0 18px 40px rgba(0,0,0,.35);font:400 16px/1.55 var(--font-inter),system-ui,sans-serif}
 .panel h2{margin:4px 0 8px;font-size:24px;color:#22348C}

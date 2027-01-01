@@ -51,7 +51,7 @@ function sparkle() {
 
 export type Engine = { destroy: () => void };
 type Live = { it: Placed; def: SpriteDef; s: Sprite; light?: Sprite; rim?: Sprite };
-type Actor = { x: number; y: number; f: string; route: [number, number][]; t: number; arrive?: () => void; sheet: Record<string, Texture[]>; s: Sprite };
+type Actor = { x: number; y: number; f: string; route: [number, number][]; t: number; wait?: number; arrive?: () => void; sheet: Record<string, Texture[]>; s: Sprite };
 type P = [number, number];
 /** something a visitor can look at, with where to stand and which way to face */
 type Spot = { key: string; panel: string; stand: P; look: P };
@@ -126,12 +126,21 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
   }
   spark.visible = !seen && !!shelf; tag.visible = !!shelf;
   let hover = '';
+  // depth: B draws after A when B is in front (B starts past A's end on either axis); people slot in between
+  const bx = (l: Live) => [l.it.tx, l.it.ty, l.it.tx + l.def.fw, l.it.ty + l.def.fd];
+  {
+    const left = [...live], order: Live[] = [];
+    while (left.length) { const i = left.findIndex((a) => !left.some((b) => b !== a && (() => { const A = bx(a), B = bx(b); return A[0] >= B[2] || A[1] >= B[3]; })())); order.push(...left.splice(i < 0 ? 0 : i, 1)); }
+    order.forEach((l, i) => { l.s.zIndex = 10 + i * 10; if (l.rim) l.rim.zIndex = l.s.zIndex + 1; });
+  }
+  const depthAt = (x: number, y: number, r = 0.3) => { let lo = 0; for (const l of live) { const B = bx(l); if (x - r >= B[2] || y - r >= B[3]) lo = Math.max(lo, l.s.zIndex); } return lo + 3 + (x + y) * 0.01; };
   const free = (x: number, y: number) => x >= 0 && y >= 0 && x < RX && y < RY && !occ.has(x + ',' + y);
   /** BFS on tiles; the goal tile may be a seat (e.g. the chair) */
-  function path(from: P, to: P) {
+  function path(from: P, to: P, avoid?: Actor) {
+    const ak = avoid ? Math.floor(avoid.x) + ',' + Math.floor(avoid.y) : '';
     const sx = Math.floor(from[0]), sy = Math.floor(from[1]), tx = Math.floor(to[0]), ty = Math.floor(to[1]);
     const prev = new Map<string, P | null>([[sx + ',' + sy, null]]), q: P[] = [[sx, sy]];
-    while (q.length) { const [x, y] = q.shift()!; if (x === tx && y === ty) break; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n: P = [x + dx, y + dy], k = n[0] + ',' + n[1]; if (!prev.has(k) && (free(n[0], n[1]) || (n[0] === tx && n[1] === ty))) { prev.set(k, [x, y]); q.push(n); } } }
+    while (q.length) { const [x, y] = q.shift()!; if (x === tx && y === ty) break; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n: P = [x + dx, y + dy], k = n[0] + ',' + n[1]; if (!prev.has(k) && k !== ak && (free(n[0], n[1]) || (n[0] === tx && n[1] === ty))) { prev.set(k, [x, y]); q.push(n); } } }
     if (!prev.has(tx + ',' + ty)) return null;
     const out: P[] = []; let c: P | null | undefined = [tx, ty];
     while (c && !(c[0] === sx && c[1] === sy)) { out.unshift([c[0] + 0.5, c[1] + 0.5]); c = prev.get(c[0] + ',' + c[1]); }
@@ -166,14 +175,18 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
   const me = mkActor({ shirt: R.red, pants: R.ink, hair: R.hair, cap: R.honey, shoe: R.paper[3] }, door[0], door[1], 'se');
   let summon = reduce ? 0 : 0.9; me.s.visible = reduce;
   const facing = (dx: number, dy: number) => Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'se' : 'nw') : (dy > 0 ? 'sw' : 'ne');
-  function walk(a: Actor, dt: number, speed: number) {
+  const PR = 0.62; // people do not walk through each other
+  const blockedBy = (a: Actor, o: Actor, nx: number, ny: number) => o.s.visible && a.s.visible && Math.hypot(nx - o.x, ny - o.y) < PR && Math.hypot(nx - o.x, ny - o.y) < Math.hypot(a.x - o.x, a.y - o.y);
+  function walk(a: Actor, dt: number, speed: number, o?: Actor) {
     if (!a.route.length) return false;
     const [tx, ty] = a.route[0], dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy), step = speed * dt;
     if (d > 0.001) a.f = facing(dx, dy);
+    if (o && d > 0.001 && blockedBy(a, o, a.x + dx / d * Math.min(step, d), a.y + dy / d * Math.min(step, d))) { a.wait = (a.wait ?? 0) + dt; return false; }
+    a.wait = 0;
     if (d <= step) { a.x = tx; a.y = ty; a.route.shift(); if (!a.route.length) { const cb = a.arrive; a.arrive = undefined; cb?.(); } } else { a.x += dx / d * step; a.y += dy / d * step; }
     a.t += dt; return true;
   }
-  const place = (a: Actor, lift = 0) => { const [x, y] = at(a.x, a.y); a.s.x = Math.round(x - 9); a.s.y = Math.round(y - 26 - lift); a.s.zIndex = a.x + a.y + 0.5; };
+  const place = (a: Actor, lift = 0) => { const [x, y] = at(a.x, a.y); a.s.x = Math.round(x - 9); a.s.y = Math.round(y - 26 - lift); a.s.zIndex = depthAt(a.x, a.y); };
 
   // maker: codes, wanders to the shelf / plant / window / board, codes again
   const mk = { task: 'code', left: reduce ? 1e9 : 6 };
@@ -182,7 +195,7 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
     for (const l of live) { const u = ITEM[l.it.key].use; if (u) uses.push({ p: [l.it.tx + u.x, l.it.ty + u.y], f: u.f, task: u.task }); }
     uses.push({ p: freeNear(WALL[3].p, [maker.x, maker.y]), f: 'ne', task: 'window' }, { p: freeNear(WALL[2].p, [maker.x, maker.y]), f: 'nw', task: 'board' });
     const pool = mk.task === 'code' ? uses.filter((u) => u.task !== 'code' && Math.hypot(u.p[0] - me.x, u.p[1] - me.y) > 1) : uses.filter((u) => u.task === 'code');
-    const sp = pick(pool); const r = sp && path([maker.x, maker.y], sp.p);
+    const sp = pick(pool); const r = sp && path([maker.x, maker.y], sp.p, me);
     if (!sp || !r) { mk.left = 3; return; }
     maker.route = r; mk.task = 'walk'; maker.arrive = () => { mk.task = sp.task; maker.f = sp.f; mk.left = sp.task === 'code' ? 8 + Math.random() * 5 : 2.5 + Math.random() * 1.5; };
   }
@@ -225,7 +238,7 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
   function goLook(sp: Spot) {
     keys.clear();
     const done = () => { me.f = facing(sp.look[0] - me.x, sp.look[1] - me.y); sfx.ui(); st().set({ panel: sp.panel }); };
-    const r = Math.hypot(sp.stand[0] - me.x, sp.stand[1] - me.y) < 0.3 ? null : path([me.x, me.y], sp.stand);
+    const r = Math.hypot(sp.stand[0] - me.x, sp.stand[1] - me.y) < 0.3 ? null : path([me.x, me.y], sp.stand, maker);
     if (!r) { done(); return; }
     me.route = r; me.arrive = done;
   }
@@ -241,7 +254,7 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
     const [ax, ay] = toArt(e.clientX, e.clientY), sp = hitSpot(ax, ay);
     if (sp) { goLook(sp); return; }
     const [tx, ty] = screenToTile(ax - ROOM_OX, ay - ROOM_OY);
-    if (free(Math.floor(tx), Math.floor(ty))) { const r = path([me.x, me.y], [tx, ty]); if (r) { me.route = r; me.arrive = undefined; } }
+    if (free(Math.floor(tx), Math.floor(ty))) { const r = path([me.x, me.y], [tx, ty], maker); if (r) { me.route = r; me.arrive = undefined; } }
   };
   const onLeave = () => { hover = ''; };
   const onCancel = () => { drag = null; };
@@ -265,7 +278,7 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
     if (summon > 0) return false;
     let dx = 0, dy = 0; for (const k of keys) { const m = MOVE[k]; if (m) { dx += m[0]; dy += m[1]; } }
     if (!dx && !dy) return false;
-    const n = Math.hypot(dx, dy), step = 3 * dt, can = (x: number, y: number) => [[-0.28, -0.28], [0.28, -0.28], [-0.28, 0.28], [0.28, 0.28]].every(([ox, oy]) => free(Math.floor(x + ox), Math.floor(y + oy)));
+    const n = Math.hypot(dx, dy), step = 3 * dt, can = (x: number, y: number) => !blockedBy(me, maker, x, y) && [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]].every(([ox, oy]) => free(Math.floor(x + ox), Math.floor(y + oy)));
     const nx = me.x + dx / n * step, ny = me.y + dy / n * step;
     if (can(nx, me.y)) me.x = nx;
     if (can(me.x, ny)) me.y = ny;
@@ -301,11 +314,13 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
     // visitor: drops in by the door, then walks
     if (summon > 0) { summon -= dt; if (summon <= 0.45 && !me.s.visible) { me.s.visible = true; dust(me.x, me.y); sfx.place(); } }
     const lift = summon > 0 && me.s.visible ? Math.round(summon / 0.45 * 10) : 0;
-    const moving = keyMove(dt) || walk(me, dt, 3);
+    const moving = keyMove(dt) || walk(me, dt, 3, maker);
+    if ((me.wait ?? 0) > 0.8 && me.route.length) { const goal = me.route[me.route.length - 1], r = path([me.x, me.y], goal, maker); me.wait = 0; if (r) me.route = r; }
     me.s.texture = moving ? me.sheet[me.f + '_walk'][Math.floor(me.t * 8) % 4] : me.sheet[me.f + '_stand'][0];
     place(me, lift);
     // maker
-    if (walk(maker, dt, 2.2)) maker.s.texture = maker.sheet[maker.f + '_walk'][Math.floor(maker.t * 8) % 4];
+    if ((maker.wait ?? 0) > 2.5 && maker.route.length) { const goal = maker.route[maker.route.length - 1], r = path([maker.x, maker.y], goal, me); maker.wait = 0; if (r) maker.route = r; }
+    if (walk(maker, dt, 2.2, me)) maker.s.texture = maker.sheet[maker.f + '_walk'][Math.floor(maker.t * 8) % 4];
     else { maker.t += dt; if (mk.task !== 'walk' && (mk.left -= dt) <= 0) makerNext(); maker.s.texture = mk.task === 'code' ? maker.sheet[maker.f + '_type'][Math.floor(maker.t * 9) % 2] : maker.sheet[maker.f + '_stand'][0]; }
     place(maker, mk.task === 'code' && !maker.route.length ? 4 : 0);
     // nearest thing → hint in the UI
