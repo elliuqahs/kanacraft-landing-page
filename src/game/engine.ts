@@ -1,4 +1,5 @@
-import { Application, Container, RenderTexture, Sprite, Texture, TextureSource } from 'pixi.js';
+import { Application, Container, RenderTexture, Sprite, Texture, TextureSource, TilingSprite } from 'pixi.js';
+import { bakeSky, bakeSkyline, bakeFacade } from './sprites/city';
 import { buildAtlas, spriteKey, type SpriteDef } from './atlas';
 import { gradeFilter, paletteTexture } from './filter';
 import { GRADE } from './grade';
@@ -59,7 +60,7 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
   const app = new Application();
   await app.init({ resizeTo: host, antialias: false, roundPixels: true, preference: 'webgl', background: '#1B1A2C', resolution: 1, autoDensity: false });
   host.appendChild(app.canvas);
-  Object.assign(app.canvas.style, { imageRendering: 'pixelated', display: 'block', touchAction: 'none' });
+  Object.assign(app.canvas.style, { imageRendering: 'pixelated', display: 'block', touchAction: 'pan-y' });
   const st = () => useKC.getState();
   const sfx = new Sfx(); sfx.setMuted(st().muted);
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -79,6 +80,14 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
   drawView(0);
   const view = new Sprite(viewTex); view.zIndex = -3; world.addChild(view);
   const shell = new Sprite(texOf(bakeRoom(state.rugs))); shell.zIndex = -2; world.addChild(shell);
+  // city around the room: sky (screen-fixed), two parallax skyline strips, ground, and the kos building under our floor
+  const facade = new Sprite(); facade.zIndex = -4; world.addChild(facade);
+  const back = new Container(), sky = new Sprite(), far = new TilingSprite({ texture: Texture.EMPTY, width: 8, height: 260 }), nearL = new TilingSprite({ texture: Texture.EMPTY, width: 8, height: 260 });
+  const ground = new Sprite(Texture.WHITE); back.addChild(sky, far, nearL, ground);
+  const swap = (sp: Sprite | TilingSprite, t: Texture) => { const old = sp.texture; sp.texture = t; if (old && old !== Texture.EMPTY && old !== Texture.WHITE) old.destroy(true); };
+  let skyW = 0, skyH = 0;
+  const bakeCity = () => { swap(far, texOf(bakeSkyline(0, time))); swap(nearL, texOf(bakeSkyline(1, time))); swap(facade, texOf(bakeFacade(time))); skyW = 0; ground.tint = time === 'night' ? '#1C2140' : time === 'dusk' ? '#4A1E48' : '#475273'; };
+  bakeCity();
 
   // ---------- lights ----------
   const lights = new Container(); const lightsWrap = new Container(); lightsWrap.addChild(lights);
@@ -180,7 +189,8 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
 
   // ---------- render targets ----------
   const pal = paletteTexture();
-  let zoom = st().zoom, rtW = 0, rtH = 0;
+  let zoom = 3, rtW = 0, rtH = 0;
+  const fitZoom = () => Math.max(1, Math.min(5, Math.floor(Math.min(app.screen.width / (ROOM_W + 16), app.screen.height / (ROOM_H + 40)))));
   let rtWorld = RenderTexture.create({ width: 8, height: 8 }), rtLight = RenderTexture.create({ width: 8, height: 8 }), rtPost = RenderTexture.create({ width: 8, height: 8 });
   const filter = gradeFilter(rtLight, pal);
   const post = new Sprite(rtWorld); post.filters = [filter]; const postWrap = new Container(); postWrap.addChild(post);
@@ -219,11 +229,11 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
     if (!r) { done(); return; }
     me.route = r; me.arrive = done;
   }
-  let drag: { x: number; y: number; cx: number; cy: number; moved: boolean } | null = null;
+  let drag: { x: number; y: number; cx: number; cy: number; moved: boolean; mouse: boolean } | null = null;
   const used = () => { if (!st().used) st().set({ used: true }); sfx.unlock(); };
-  const onDown = (e: PointerEvent) => { used(); drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false }; app.canvas.setPointerCapture(e.pointerId); };
+  const onDown = (e: PointerEvent) => { used(); app.canvas.focus({ preventScroll: true }); drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false, mouse: e.pointerType === 'mouse' }; if (drag.mouse) app.canvas.setPointerCapture(e.pointerId); };
   const onMove = (e: PointerEvent) => {
-    if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true; if (drag.moved) { cam.x = Math.max(0, Math.min(ROOM_W, drag.cx - dx / zoom)); cam.y = Math.max(0, Math.min(ROOM_H, drag.cy - dy / zoom)); userPan = 4; } return; }
+    if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true; if (drag.moved && drag.mouse) { cam.x = Math.max(0, Math.min(ROOM_W, drag.cx - dx / zoom)); cam.y = Math.max(0, Math.min(ROOM_H, drag.cy - dy / zoom)); userPan = 4; } return; }
     if (e.pointerType === 'mouse') { const [ax, ay] = toArt(e.clientX, e.clientY); const h = hitSpot(ax, ay); hover = h?.key ?? ''; app.canvas.style.cursor = h ? 'pointer' : 'default'; }
   };
   const onUp = (e: PointerEvent) => {
@@ -234,10 +244,10 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
     if (free(Math.floor(tx), Math.floor(ty))) { const r = path([me.x, me.y], [tx, ty]); if (r) { me.route = r; me.arrive = undefined; } }
   };
   const onLeave = () => { hover = ''; };
+  const onCancel = () => { drag = null; };
   app.canvas.addEventListener('pointerleave', onLeave);
-  app.canvas.addEventListener('pointerdown', onDown); app.canvas.addEventListener('pointermove', onMove); app.canvas.addEventListener('pointerup', onUp); app.canvas.addEventListener('pointercancel', onUp);
-  const onWheel = (e: WheelEvent) => { e.preventDefault(); const z = Math.max(2, Math.min(5, st().zoom + (e.deltaY < 0 ? 1 : -1))); if (z !== st().zoom) st().set({ zoom: z }); };
-  app.canvas.addEventListener('wheel', onWheel, { passive: false });
+  app.canvas.addEventListener('pointerdown', onDown); app.canvas.addEventListener('pointermove', onMove); app.canvas.addEventListener('pointerup', onUp); app.canvas.addEventListener('pointercancel', onCancel);
+  app.canvas.tabIndex = 0; app.canvas.style.outline = 'none';
   // keyboard: screen-aligned moves on the iso grid (up = toward the back wall)
   const keys = new Set<string>();
   const MOVE: Record<string, P> = { w: [-1, -1], arrowup: [-1, -1], s: [1, 1], arrowdown: [1, 1], a: [-1, 1], arrowleft: [-1, 1], d: [1, -1], arrowright: [1, -1] };
@@ -245,7 +255,7 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
   const onKey = (e: KeyboardEvent) => {
     const k = e.key.toLowerCase(), tag = (e.target as HTMLElement)?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || st().panel || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (MOVE[k]) { keys.add(k); me.route = []; me.arrive = undefined; e.preventDefault(); used(); return; }
+    if (MOVE[k] && (k.length === 1 || document.activeElement === app.canvas)) { keys.add(k); me.route = []; me.arrive = undefined; e.preventDefault(); used(); return; }
     if ((k === 'e' || ((k === 'enter' || k === ' ') && tag !== 'BUTTON' && tag !== 'A')) && near) { e.preventDefault(); goLook(near); }
   };
   const onKeyUp = (e: KeyboardEvent) => { keys.delete(e.key.toLowerCase()); };
@@ -264,8 +274,7 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
 
   // ---------- store + bus ----------
   const unsub = useKC.subscribe((s, p) => {
-    if (s.zoom !== p.zoom) zoom = s.zoom;
-    if (s.time !== p.time) { time = resolveTime(s.time); applyGrade(); drawView(clock); }
+    if (s.time !== p.time) { time = resolveTime(s.time); applyGrade(); drawView(clock); bakeCity(); }
     if (s.muted !== p.muted) sfx.setMuted(s.muted);
     if (s.panel === 'sakuin' && !seen) { seen = true; spark.visible = false; try { localStorage.setItem(SEEN, '1'); } catch { /* storage blocked */ } }
     if (s.goto && s.goto !== p.goto) { const sp = s.goto === 'maker' ? makerSpot() : spots([me.x, me.y]).find((x) => x.panel === s.goto); st().set({ goto: null }); if (sp) goLook(sp); }
@@ -312,17 +321,27 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
     // lights by time
     bulbSprites.forEach((b, i) => { b.visible = night && (reduce || time !== 'night' || Math.sin(clock * 1.4 + i) > -0.85); });
     beam.visible = time === 'noon' || time === 'dawn';
-    // camera: follow the visitor when the room does not fit; whole art px in the low-res pass, sub-pixel only in the final blit
+    // camera: focus target from the story, else the whole room, else follow the visitor; whole art px in the low-res pass, sub-pixel only in the final blit
+    const focus = st().focus, fz = fitZoom(), wantZ = focus ? Math.max(2, Math.min(5, fz + 1)) : fz;
+    if (wantZ !== zoom) { zoom = wantZ; resize(); }
     if (userPan > 0) userPan -= dt;
-    else if (me.s.visible) {
-      const [px, py] = at(me.x, me.y), fitW = rtW >= ROOM_W, fitH = rtH >= ROOM_H, k = reduce ? 1 : Math.min(1, dt * 4);
-      const tx = fitW ? ROOM_W / 2 : Math.max(rtW / 2 - 20, Math.min(ROOM_W - rtW / 2 + 20, px));
-      const ty = fitH ? ROOM_H / 2 + 6 : Math.max(rtH / 2 - 20, Math.min(ROOM_H - rtH / 2 + 30, py - 20));
-      cam.x += (tx - cam.x) * (fitW ? 1 : k); cam.y += (ty - cam.y) * (fitH ? 1 : k);
+    else {
+      const fs = focus && (focus === 'maker' ? makerSpot() : spots([me.x, me.y]).find((x) => x.panel === focus));
+      const [px, py] = fs ? at(fs.look[0], fs.look[1]) : at(me.x, me.y), fitW = rtW >= ROOM_W, fitH = rtH >= ROOM_H, k = reduce ? 1 : Math.min(1, dt * 3);
+      const tx = fs ? px : fitW ? ROOM_W / 2 : Math.max(rtW / 2 - 20, Math.min(ROOM_W - rtW / 2 + 20, px));
+      const ty = fs ? py - 18 : fitH ? ROOM_H / 2 + 6 : Math.max(rtH / 2 - 20, Math.min(ROOM_H - rtH / 2 + 30, py - 20));
+      cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
     }
     const ox = Math.floor(rtW / 2 - cam.x), oy = Math.floor(rtH / 2 - cam.y), fx = (rtW / 2 - cam.x) - ox, fy = (rtH / 2 - cam.y) - oy;
     world.x = ox; world.y = oy; lights.x = ox; lights.y = oy;
-    app.renderer.render({ container: world, target: rtWorld, clear: true, clearColor: [0, 0, 0, 0] });
+    if (skyW !== rtW || skyH !== rtH) { skyW = rtW; skyH = rtH; swap(sky, texOf(bakeSky(rtW, rtH, time))); }
+    const oy0 = Math.floor(rtH / 2 - (ROOM_H / 2 + 6)), ox0 = Math.floor(rtW / 2 - ROOM_W / 2), hz = oy0 + ROOM_OY + 40;
+    far.width = nearL.width = rtW; far.tilePosition.x = Math.round((ox - ox0) * 0.25); nearL.tilePosition.x = Math.round((ox - ox0) * 0.5 + 140);
+    far.y = Math.round(hz - 150 + (oy - oy0) * 0.25); nearL.y = Math.round(hz - 110 + (oy - oy0) * 0.5);
+    far.height = nearL.height = 260;
+    ground.x = 0; ground.y = nearL.y + 260; ground.width = rtW; ground.height = Math.max(0, rtH - ground.y);
+    app.renderer.render({ container: back, target: rtWorld, clear: true, clearColor: [0, 0, 0, 1] });
+    app.renderer.render({ container: world, target: rtWorld, clear: false });
     app.renderer.render({ container: lightsWrap, target: rtLight, clear: true, clearColor: [0, 0, 0, 1] });
     app.renderer.render({ container: postWrap, target: rtPost, clear: true, clearColor: [0, 0, 0, 0] });
     display.scale.set(zoom); display.x = Math.round((fx - 1) * zoom); display.y = Math.round((fy - 1) * zoom);
@@ -333,7 +352,7 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
     destroy() {
       unsub(); offBus(); app.ticker.remove(tick);
       window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', onBlur);
-      app.canvas.removeEventListener('pointerdown', onDown); app.canvas.removeEventListener('pointermove', onMove); app.canvas.removeEventListener('pointerup', onUp); app.canvas.removeEventListener('pointercancel', onUp); app.canvas.removeEventListener('wheel', onWheel); app.canvas.removeEventListener('pointerleave', onLeave);
+      app.canvas.removeEventListener('pointerdown', onDown); app.canvas.removeEventListener('pointermove', onMove); app.canvas.removeEventListener('pointerup', onUp); app.canvas.removeEventListener('pointercancel', onCancel); app.canvas.removeEventListener('pointerleave', onLeave);
       sfx.dispose();
       for (const rt of [rtWorld, rtLight, rtPost, ...trash]) rt.destroy(true);
       app.destroy(true, { children: true, texture: true });

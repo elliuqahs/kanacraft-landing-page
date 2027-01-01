@@ -31,6 +31,8 @@ Next.js 16 (App Router) · TypeScript strict · PixiJS v8 · zustand · Tweakpan
    - Quick buttons: See Sakuin, Say hi (walks to the shelf / note board).
    - The maker codes, wanders to shelf/plant/window/board, codes again.
    - WebAudio room tone and keyboard ticks, muted until turned on. Screenshot. Wheel zoom, drag pan.
+2b. **Story page (done):** text column (EN/ID, real HTML for search and screen readers) beside a sticky room. The section in the middle of the reading area sets `focus`; the camera zooms one step and frames that object (desk, Sakuin shelf, bookshelf, note board). Mobile: room on top (58vh), text below. Room auto-fits its integer zoom. WASD anywhere, arrow keys when the room has focus; no wheel zoom (page scrolls).
+   - City around the room: dithered sky per time (stars, moon, sun), two parallax skyline strips with lit windows, and the kos building under our floor (ledges, windows with teralis, AC units).
 3. Depth sort debug overlay; split slices for long furniture if a sort bug shows up.
 4. Living room: curtains and plant in wind from an open window, rain/snow outside, birds on the sill, dust in the sunbeam, coffee steam, cat routine.
 5. More things to look at (new projects on the shelf as they ship).

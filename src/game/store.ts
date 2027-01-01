@@ -4,7 +4,9 @@ import type { Lang } from './i18n';
 
 export type TimeMode = TimeKey | 'auto';
 type S = {
-  time: TimeMode; zoom: number; lang: Lang; muted: boolean;
+  time: TimeMode; lang: Lang; muted: boolean;
+  /** thing the story text is about: camera frames it */
+  focus: string | null;
   /** open info panel */
   panel: string | null;
   /** panel of the thing the visitor stands next to */
@@ -15,7 +17,7 @@ type S = {
   set: (p: Partial<Omit<S, 'set'>>) => void;
 };
 export const useKC = create<S>((set) => ({
-  time: 'auto', zoom: 3, lang: 'en', muted: true, panel: null, near: null, goto: null, touch: false, used: false,
+  time: 'auto', focus: null, lang: 'en', muted: true, panel: null, near: null, goto: null, touch: false, used: false,
   set: (p) => set(p),
 }));
 /** small events UI → engine (no React state involved) */
