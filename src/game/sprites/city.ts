@@ -1,10 +1,9 @@
 import { Pix, rng, bayer } from '../pix';
 import { R } from '../palette';
 import { iso } from '../iso';
-import { clump } from './draw';
-import { ROOM_OX, ROOM_OY, ROOM_W, ROOM_H, RX, RY, U, type TimeKey } from './room';
+import { ROOM_OX, ROOM_OY, ROOM_W, ROOM_H, RX, RY, WH, U, type TimeKey } from './room';
 
-/** Around the room: sky, the city skyline, and our rooftop. */
+/** Around the room: sky, the city skyline, and the kos building under our room. */
 const hash = (x: number, y: number) => { let h = x * 374761393 + y * 668265263; h = (h ^ (h >> 13)) * 1274126177; return ((h ^ (h >> 16)) >>> 0) / 4294967296; };
 
 export function skyRamp(t: TimeKey) {
@@ -56,37 +55,33 @@ export function bakeSkyline(layer: 0 | 1, t: TimeKey, W = 512, H = 380): { body:
   }
   return { body: p };
 }
-export const ROOF_M = 24, ROOF_D = 26, ROOF_PAD = 60;
-/** Our rooftop: a concrete deck a little bigger than the room, a low parapet, a short cut-away block under it,
- *  and rooftop things (water tank, AC units, plants, a dish, a lamp). In room screen space, widened by ROOF_PAD. */
-export function bakeRooftop(): { back: Pix; front: Pix; lamps: [number, number][] } {
-  const X = RX * U, Y = RY * U, M = ROOF_M, W = ROOM_W + ROOF_PAD * 2, H = ROOM_H + ROOF_D + M + 40;
-  const back = new Pix(W, H), front = new Pix(W, H), ox = ROOM_OX + ROOF_PAD, oy = ROOM_OY;
-  const S = (u: number, v: number, z: number): [number, number] => { const [a, b] = iso(u, v, z); return [ox + a, oy + b]; };
-  back.poly([S(-M, -M, -4), S(X + M, -M, -4), S(X + M, Y + M, -4), S(-M, Y + M, -4)], (sx, sy) => {
-    const a = sx - ox, b = sy - oy - 4, u = b + a / 2, v = b - a / 2;
-    if (u > X + M - 4 || v > Y + M - 4 || u < -M + 3 || v < -M + 3) return R.plaster[3];
-    return (Math.floor(u) % 16 === 0 || Math.floor(v) % 16 === 0) ? R.plaster[1] : hash(Math.floor(u), Math.floor(v)) < 0.06 ? R.plaster[1] : R.plaster[2];
-  });
-  const side = (pts: [number, number][], lite: boolean) => back.poly(pts, (sx, sy) => { const d = (sy - pts[1][1]) / (ROOF_D + 30); return d < 0.08 ? R.plaster[lite ? 4 : 3] : bayer(sx, sy) < d * 1.1 ? R.metal[lite ? 3 : 2] : lite ? R.plaster[1] : R.plaster[0]; });
-  side([S(-M, Y + M, -4), S(X + M, Y + M, -4), S(X + M, Y + M, -4 - ROOF_D), S(-M, Y + M, -4 - ROOF_D)], true);
-  side([S(X + M, -M, -4), S(X + M, Y + M, -4), S(X + M, Y + M, -4 - ROOF_D), S(X + M, -M, -4 - ROOF_D)], false);
-  for (let u = -M; u <= X + M; u++) for (let z = -4; z < 2; z++) { const [a, b] = S(u, Y + M, z); front.set(Math.round(a), Math.floor(b), z === 1 ? R.plaster[4] : R.plaster[3]); }
-  for (let v = -M; v <= Y + M; v++) for (let z = -4; z < 2; z++) { const [a, b] = S(X + M, v, z); front.set(Math.round(a), Math.floor(b), z === 1 ? R.plaster[4] : R.plaster[2]); }
-  const box = (p: Pix, u: number, v: number, w: number, d: number, h: number, top: number, l: number, r: number) => {
-    p.poly([S(u, v, h - 4), S(u + w, v, h - 4), S(u + w, v + d, h - 4), S(u, v + d, h - 4)], top);
-    p.poly([S(u, v + d, h - 4), S(u + w, v + d, h - 4), S(u + w, v + d, -4), S(u, v + d, -4)], l);
-    p.poly([S(u + w, v, h - 4), S(u + w, v + d, h - 4), S(u + w, v + d, -4), S(u + w, v, -4)], r);
+export const FACADE_D = WH * 3 + 30;
+const litShare = (t: TimeKey) => (t === 'night' ? 0.5 : t === 'dusk' ? 0.32 : t === 'dawn' ? 0.12 : 0.04);
+/** the kos building under our room: two outer walls going down, one row of rooms per floor */
+export function bakeFacade(t: TimeKey): Pix {
+  const p = new Pix(ROOM_W, ROOM_H + FACADE_D), X = RX * U, Y = RY * U, lit = litShare(t) + 0.15;
+  const faceColor = (u: number, z: number, side: 0 | 1, len: number) => {
+    const d = -z - 4, fl = Math.floor(d / WH), fz = d % WH;
+    const shade = side ? R.plaster[1] : R.plaster[2], dark = side ? R.plaster[0] : R.plaster[1];
+    if (fz < 3) return side ? R.oak[0] : R.oak[1];
+    const fog = d / FACADE_D + (bayer(u, d) - 0.5) * 0.3;
+    const n = Math.max(1, Math.floor(len / 40)), cell = len / n, k = Math.floor(u / cell), wu = u - k * cell - (cell - 26) / 2;
+    if (wu >= 0 && wu < 26 && fz >= 18 && fz < 52) {
+      const a = wu, b = fz - 18, on = hash(k + side * 17, fl) < lit;
+      if (a < 2 || a >= 24 || b < 2 || b >= 32) return R.oak[0];
+      if ((a - 2) % 6 === 5) return R.metal[1];
+      if (on) return b > 24 ? R.honey[2] : (a + b) % 7 === 0 ? R.glow[1] : R.glow[0];
+      return hash(k, fl + 9) < 0.5 ? R.city[1] : R.ink[1];
+    }
+    if (hash(k + side * 5, fl + 3) < 0.45 && wu >= 4 && wu < 20 && fz >= 56 && fz < 66) return wu < 5 || wu >= 19 || fz === 56 ? R.metal[2] : (wu % 3 === 0 ? R.metal[3] : R.paper[2]);
+    return fog > 0.75 ? dark : shade;
   };
-  box(back, X + 2, -M + 2, 18, 18, 8, R.metal[3], R.metal[2], R.metal[1]);
-  { const [cx, cy] = S(X + 11, -M + 11, 8); for (let y = -20; y <= 0; y++) for (let x = -9; x <= 9; x++) { const e = (x * x) / 81 + (y + 20) ** 2 / 9 <= 1; if (y > -20 || e) back.set(Math.round(cx + x), Math.round(cy + y), e && y < -17 ? R.ink[4] : x < -4 ? R.ink[4] : x < 4 ? R.ink[3] : R.ink[2]); } for (let x = -9; x <= 9; x++) back.set(Math.round(cx + x), Math.round(cy - 10), R.ink[1]); }
-  for (const v of [20, 52]) { box(front, X + 6, v, 12, 18, 11, R.paper[3], R.paper[1], R.paper[2]); const [fx, fy] = S(X + 18, v + 9, 3); for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; front.set(Math.round(fx + Math.cos(a) * 3), Math.round(fy + Math.sin(a) * 3), R.metal[3]); } front.set(Math.round(fx), Math.round(fy), R.metal[2]); }
-  const rand = rng(8);
-  for (const u of [14, 40, 70]) { const [px, py] = S(u, Y + 12, -4).map(Math.round); front.rect(px - 4, py - 7, 9, 7, R.red[2]); front.rect(px - 4, py - 7, 9, 1, R.red[4]); clump(front, px, py - 12, 6, 5, [...R.leaf], rand); }
-  { const [dx, dy] = S(-M + 8, Y - 20, -4).map(Math.round); for (let j = 0; j < 8; j++) back.set(dx, dy - j, R.metal[3]); for (let y = -6; y <= 6; y++) for (let x = -2; x <= 5; x++) if ((x - 1) ** 2 / 12 + y * y / 36 <= 1) back.set(dx + x, dy - 14 + y, x < 1 ? R.paper[3] : R.paper[2]); }
-  const [lx, ly] = S(X + M - 6, Y + M - 6, -4).map(Math.round); for (let j = 0; j < 30; j++) front.set(lx, ly - j, R.metal[2]); front.rect(lx - 2, ly - 33, 5, 3, R.metal[3]); front.rect(lx - 1, ly - 31, 3, 1, R.glow[0]);
-  back.selout(); front.selout();
-  return { back, front, lamps: [[lx - ROOF_PAD, ly - 31]] };
+  const ox = ROOM_OX, oy = ROOM_OY;
+  for (let z = -5; z >= -FACADE_D; z--) {
+    for (let u = 0; u <= X; u++) { const [a, b] = iso(u, Y, z); p.set(ox + a, oy + Math.floor(b), faceColor(u, z, 0, X)); }
+    for (let v = 0; v <= Y; v++) { const [a, b] = iso(X, v, z); p.set(ox + a, oy + Math.floor(b), faceColor(Y - v, z, 1, Y)); }
+  }
+  return p;
 }
 /** soft pixel cloud */
 export function bakeCloud(w: number, seed: number): Pix {

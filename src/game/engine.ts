@@ -1,5 +1,5 @@
 import { Application, Container, RenderTexture, Sprite, Texture, TextureSource, TilingSprite } from 'pixi.js';
-import { bakeSky, bakeSkyline, bakeRooftop, bakeCloud, ROOF_PAD } from './sprites/city';
+import { bakeSky, bakeSkyline, bakeFacade, bakeCloud } from './sprites/city';
 import { buildAtlas, spriteKey, type SpriteDef } from './atlas';
 import { gradeFilter, paletteTexture } from './filter';
 import { GRADE } from './grade';
@@ -80,9 +80,8 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
   drawView(0);
   const view = new Sprite(viewTex); view.zIndex = -3; world.addChild(view);
   const shell = new Sprite(texOf(bakeRoom(state.rugs))); shell.zIndex = -2; world.addChild(shell);
-  // around the room: sky and clouds (screen space), two parallax skyline strips, and our rooftop
-  const roof = bakeRooftop(), roofBack = new Sprite(texOf(roof.back)), roofFront = new Sprite(texOf(roof.front));
-  roofBack.x = roofFront.x = -ROOF_PAD; roofBack.zIndex = -5; roofFront.zIndex = -1; world.addChild(roofBack, roofFront);
+  // around the room: sky and clouds (screen space), two parallax skyline strips, and the kos building under our room
+  const facade = new Sprite(); facade.zIndex = -4; world.addChild(facade);
   const back = new Container(), sky = new Sprite();
   const strip = () => new TilingSprite({ texture: Texture.EMPTY, width: 8, height: 380 });
   const far = strip(), mid = strip(), base = new Sprite(Texture.WHITE);
@@ -99,7 +98,7 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
   let skyW = 0, skyH = 0;
   const bakeCity = () => {
     const f = bakeSkyline(0, time), m = bakeSkyline(1, time);
-    swap(far, texOf(f.body)); swap(mid, texOf(m.body)); skyW = 0;
+    swap(far, texOf(f.body)); swap(mid, texOf(m.body)); swap(facade, texOf(bakeFacade(time))); skyW = 0;
     base.tint = time === 'night' ? '#1C2140' : time === 'dusk' ? '#4A1E48' : '#475273';
   };
   bakeCity();
@@ -108,8 +107,7 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
   const lights = new Container(); const lightsWrap = new Container(); lightsWrap.addChild(lights);
   const LT = { warm: halo(64, '255,190,110', 0.9), cool: halo(40, '120,170,255', 0.55), mint: halo(26, '110,230,210', 0.6), tiny: halo(10, '255,200,140', 0.45) };
   const addLight = (t: Texture, x: number, y: number) => { const s = new Sprite(t); s.anchor.set(0.5); s.blendMode = 'add'; s.x = Math.round(x); s.y = Math.round(y); lights.addChild(s); return s; };
-  const bulbSprites = bulbs().map(([x, y]) => addLight(LT.tiny, x, y)), lampLights: Sprite[] = [];
-  for (const [x, y] of roof.lamps) { const l = addLight(LT.warm, x, y); l.scale.set(0.5); lampLights.push(l); }
+  const bulbSprites = bulbs().map(([x, y]) => addLight(LT.tiny, x, y));
   const beamCv = document.createElement('canvas'); beamCv.width = ROOM_W; beamCv.height = ROOM_H; const bg = beamCv.getContext('2d')!;
   const F = (fx: number, fy: number): P => [ROOM_OX + fx - fy, ROOM_OY + (fx + fy) / 2];
   bg.fillStyle = 'rgba(255,225,170,0.32)'; bg.beginPath(); [F(64, 14), F(124, 14), F(150, 70), F(90, 70)].forEach(([x, y], i) => (i ? bg.lineTo(x, y) : bg.moveTo(x, y))); bg.closePath(); bg.fill();
@@ -353,7 +351,7 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
     bulbSprites.forEach((b, i) => { b.visible = night && (reduce || time !== 'night' || Math.sin(clock * 1.4 + i) > -0.85); });
     beam.visible = time === 'noon' || time === 'dawn';
     // camera: focus target from the story, else the whole room, else follow the visitor; whole art px in the low-res pass, sub-pixel only in the final blit
-    const follow = st().follow && me.s.visible, focus = follow ? null : st().focus, fz = fitZoom(), wantZ = focus || follow ? Math.max(2, Math.min(5, fz + 1)) : fz;
+    const follow = st().follow && me.s.visible, focus = follow ? null : st().focus, fz = fitZoom(), wantZ = follow ? Math.max(2, Math.min(5, fz + 1)) : fz;
     if (wantZ !== zoom) { zoom = wantZ; resize(); }
     if (userPan > 0) userPan -= dt;
     else {
@@ -374,7 +372,6 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
     if (birds.length) { if (flock.wait > 0) flock.wait -= dt; else { flock.x += 14 * dt; if (flock.x > rtW + 30) flock = { x: -30, y: 20 + Math.random() * rtH * 0.25, wait: 8 + Math.random() * 10 }; }
       for (const b of birds) { b.s.visible = day && flock.wait <= 0; b.s.texture = birdTex[Math.floor(clock * 5 + b.ph) % 2]; b.s.x = Math.round(flock.x + b.dx); b.s.y = Math.round(flock.y + b.dy + Math.sin(clock * 2 + b.ph) * 1.5); } }
     plane.visible = !day && !reduce; if (plane.visible) { planeX += 9 * dt; if (planeX > rtW + 20) planeX = -20; plane.x = Math.round(planeX); plane.y = Math.round(rtH * 0.14 + planeX * 0.04); plane.texture = planeTex[Math.floor(clock * 2) % 2]; plane.alpha = (clock * 2) % 1 < 0.3 ? 1 : 0.35; }
-    lampLights.forEach((l) => { l.visible = night; });
     app.renderer.render({ container: back, target: rtWorld, clear: true, clearColor: [0, 0, 0, 1] });
     app.renderer.render({ container: world, target: rtWorld, clear: false });
     app.renderer.render({ container: fxLayer, target: rtWorld, clear: false });

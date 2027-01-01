@@ -6,8 +6,8 @@
 .lang{display:flex;gap:2px}
 .lang button{min-height:40px;min-width:40px;border:0;background:none;color:#8A86A0;font:400 15px/1 var(--font-pixel),monospace;cursor:pointer;border-bottom:2px solid transparent}
 .lang button[aria-pressed=true]{color:#22348C;border-bottom-color:#22348C}
-.sec{min-height:90vh;display:flex;flex-direction:column;justify-content:center;max-width:430px;padding:48px 0}
-.sec:first-of-type{min-height:calc(100vh - 68px)}
+.sec{display:flex;flex-direction:column;max-width:430px;padding:88px 0}
+.sec:first-of-type{min-height:calc(100vh - 68px);justify-content:center;padding-top:40px}
 .sec+.sec{background:linear-gradient(90deg,#22348C 50%,transparent 0) top left/8px 2px repeat-x}
 .sec>*{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}
 .sec.in>*{opacity:1;transform:none}

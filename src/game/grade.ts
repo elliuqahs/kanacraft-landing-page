@@ -4,5 +4,5 @@ export const GRADE: Record<TimeKey, { tint: [number, number, number, number]; li
   dawn:  { tint: [1.0, 0.9, 0.9, 0.9], lift: [0.05, 0.02, 0.05], light: 0.35 },
   noon:  { tint: [1, 1, 1, 1], lift: [0, 0, 0], light: 0.5 },
   dusk:  { tint: [1.02, 0.78, 0.72, 0.95], lift: [0.03, 0.0, 0.04], light: 0.7 },
-  night: { tint: [0.36, 0.4, 0.64, 0.75], lift: [0.0, 0.01, 0.05], light: 1.6 },
+  night: { tint: [0.52, 0.56, 0.8, 0.9], lift: [0.02, 0.02, 0.06], light: 1.3 },
 };
