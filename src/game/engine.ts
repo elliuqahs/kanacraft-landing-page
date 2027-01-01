@@ -80,8 +80,8 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
   drawView(0);
   const view = new Sprite(viewTex); view.zIndex = -3; world.addChild(view);
   const shell = new Sprite(texOf(bakeRoom(state.rugs))); shell.zIndex = -2; world.addChild(shell);
-  // around the room: sky and clouds (screen space), two parallax skyline strips, and the kos building under our room
-  const facade = new Sprite(); facade.zIndex = -4; world.addChild(facade);
+  // around the room: sky and clouds (screen space), two parallax skyline strips, and the apartment block under our room
+  const facade = new Sprite(), facadeGlow = new Sprite(); facade.zIndex = -4; world.addChild(facade); facadeGlow.blendMode = 'add'; facadeGlow.alpha = 0.55;
   const back = new Container(), sky = new Sprite();
   const strip = () => new TilingSprite({ texture: Texture.EMPTY, width: 8, height: 380 });
   const far = strip(), mid = strip(), base = new Sprite(Texture.WHITE);
@@ -98,7 +98,7 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
   let skyW = 0, skyH = 0;
   const bakeCity = () => {
     const f = bakeSkyline(0, time), m = bakeSkyline(1, time);
-    swap(far, texOf(f.body)); swap(mid, texOf(m.body)); swap(facade, texOf(bakeFacade(time))); skyW = 0;
+    swap(far, texOf(f.body)); swap(mid, texOf(m.body)); { const fc = bakeFacade(time); swap(facade, texOf(fc.body)); swap(facadeGlow, texOf(fc.glow)); } skyW = 0;
     base.tint = time === 'night' ? '#1C2140' : time === 'dusk' ? '#4A1E48' : '#475273';
   };
   bakeCity();
@@ -107,6 +107,7 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
   const lights = new Container(); const lightsWrap = new Container(); lightsWrap.addChild(lights);
   const LT = { warm: halo(64, '255,190,110', 0.9), cool: halo(40, '120,170,255', 0.55), mint: halo(26, '110,230,210', 0.6), tiny: halo(10, '255,200,140', 0.45) };
   const addLight = (t: Texture, x: number, y: number) => { const s = new Sprite(t); s.anchor.set(0.5); s.blendMode = 'add'; s.x = Math.round(x); s.y = Math.round(y); lights.addChild(s); return s; };
+  lights.addChild(facadeGlow);
   const bulbSprites = bulbs().map(([x, y]) => addLight(LT.tiny, x, y));
   const beamCv = document.createElement('canvas'); beamCv.width = ROOM_W; beamCv.height = ROOM_H; const bg = beamCv.getContext('2d')!;
   const F = (fx: number, fy: number): P => [ROOM_OX + fx - fy, ROOM_OY + (fx + fy) / 2];
