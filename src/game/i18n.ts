@@ -18,12 +18,12 @@ export const COPY: Record<Lang, Copy> = {
       maker: { t: 'The maker', b: ['Busy, but always happy to see a visitor.'] },
     },
     story: [
-      { id: 'top', focus: null, anim: 'terminal', h: 'A small room where we make apps.', b: ['KanaCraft is a small workshop. We make apps for phones, one at a time, from the first sketch to the store.', 'This page is the room itself. Walk around, or keep scrolling.'], links: [['See the shelf', '#shelf'], ['Say hi', '#hi']] },
-      { id: 'what', focus: 'desk', anim: 'logos', h: 'What we make', b: ['Apps for Android and iOS. We do the whole thing ourselves: the idea, the screens, the code, and the release.', 'After launch we keep fixing and improving what is already out there.'] },
+      { id: 'top', focus: null, anim: 'terminal', h: 'A small room where we make things.', b: ['KanaCraft is an independent maker’s space. We make the things we wish already existed, and share them here.', '“Kana” means “already there”. Walk around the room, or keep scrolling.'], links: [['See the shelf', '#shelf'], ['Say hi', '#hi']] },
+      { id: 'what', focus: 'desk', anim: 'kmp', h: 'What we make', b: ['Apps for Android and iOS, and small Kotlin Multiplatform libraries that other makers can use too.', 'One shared codebase, written once, kept small.'] },
       { id: 'shelf', focus: 'sakuin', anim: 'shelf', h: 'On the shelf', b: ['Everything we finish goes on the shelf. Each one has its own page.'], cta: ['Check the shelf', 'sakuin'] },
-      { id: 'how', focus: 'books', anim: 'checks', h: 'How we work', b: ['We keep each app small and focused on one job.', 'Buttons and messages are written in plain words.', 'Nothing leaves the room before it has run on a real phone.'] },
+      { id: 'how', focus: 'books', anim: 'checks', h: 'How we work', b: ['Make what we need. It starts with something that bugs us in everyday life.', 'Keep it small, so it is easy to build well and easy to look after.', 'Take our time, and share it openly when it feels ready.'] },
       { id: 'room', focus: 'maker', anim: 'keys', h: 'The room', b: ['The one at the desk is the maker. He codes, reads, waters the plant, looks out the window, and goes back to the code.', 'The light outside follows the time where you are.'] },
-      { id: 'hi', focus: 'board', anim: 'plane', h: 'Say hi', b: ['Building something, or have a question about one of our apps? Write to us.'], links: [['hello@kanacraft.com', 'mailto:hello@kanacraft.com']] },
+      { id: 'hi', focus: 'board', anim: 'plane', h: 'What should we make next?', b: ['Tell us what would make your day easier, or just say hi.'], links: [['hello@kanacraft.com', 'mailto:hello@kanacraft.com']] },
     ],
     ui: {
       shot: 'Screenshot', sound: 'Sound', time: 'Time', close: 'Close', more: 'More', lang: 'Bahasa Indonesia',
@@ -45,12 +45,12 @@ export const COPY: Record<Lang, Copy> = {
       maker: { t: 'Si pembuat', b: ['Sibuk, tapi selalu senang ada tamu.'] },
     },
     story: [
-      { id: 'top', focus: null, anim: 'terminal', h: 'Kamar kecil tempat kami membuat aplikasi.', b: ['KanaCraft adalah bengkel kecil. Kami membuat aplikasi untuk HP, satu per satu, dari sketsa pertama sampai ke toko aplikasi.', 'Halaman ini adalah kamarnya. Silakan jalan-jalan, atau terus gulir ke bawah.'], links: [['Lihat rak', '#shelf'], ['Sapa kami', '#hi']] },
-      { id: 'what', focus: 'desk', anim: 'logos', h: 'Yang kami buat', b: ['Aplikasi untuk Android dan iOS. Semuanya kami kerjakan sendiri: ide, tampilan, kode, sampai rilis.', 'Setelah rilis, kami terus memperbaiki dan menyempurnakan yang sudah ada.'] },
+      { id: 'top', focus: null, anim: 'terminal', h: 'Kamar kecil tempat kami membuat sesuatu.', b: ['KanaCraft adalah ruang berkarya yang independen. Kami membuat hal-hal yang kami harap sudah ada, lalu membagikannya di sini.', '“Kana” berarti “sudah ada”. Silakan jalan-jalan di kamar, atau terus gulir.'], links: [['Lihat rak', '#shelf'], ['Sapa kami', '#hi']] },
+      { id: 'what', focus: 'desk', anim: 'kmp', h: 'Yang kami buat', b: ['Aplikasi untuk Android dan iOS, dan library Kotlin Multiplatform kecil yang bisa dipakai pembuat lain juga.', 'Satu kode bersama, ditulis sekali, dibuat tetap kecil.'] },
       { id: 'shelf', focus: 'sakuin', anim: 'shelf', h: 'Di rak', b: ['Semua yang sudah selesai kami taruh di rak. Masing-masing punya halamannya sendiri.'], cta: ['Cek raknya', 'sakuin'] },
-      { id: 'how', focus: 'books', anim: 'checks', h: 'Cara kami bekerja', b: ['Setiap aplikasi kami buat kecil dan fokus pada satu tugas.', 'Tombol dan pesan ditulis dengan kata-kata yang mudah dipahami.', 'Tidak ada yang keluar dari kamar sebelum jalan di HP sungguhan.'] },
+      { id: 'how', focus: 'books', anim: 'checks', h: 'Cara kami bekerja', b: ['Membuat yang kami butuhkan. Semuanya berawal dari hal yang mengganggu dalam keseharian.', 'Tetap kecil, supaya mudah dibuat dengan baik dan mudah dirawat.', 'Tidak terburu-buru, dan dibagikan terbuka saat sudah terasa siap.'] },
       { id: 'room', focus: 'maker', anim: 'keys', h: 'Kamarnya', b: ['Yang duduk di meja itu si pembuat. Dia ngoding, membaca, menyiram tanaman, melihat ke luar jendela, lalu kembali ngoding.', 'Cahaya di luar mengikuti waktu di tempatmu.'] },
-      { id: 'hi', focus: 'board', anim: 'plane', h: 'Sapa kami', b: ['Sedang membuat sesuatu, atau punya pertanyaan soal aplikasi kami? Tulis saja ke kami.'], links: [['hello@kanacraft.com', 'mailto:hello@kanacraft.com']] },
+      { id: 'hi', focus: 'board', anim: 'plane', h: 'Apa yang sebaiknya kami buat berikutnya?', b: ['Ceritakan apa yang bisa membuat harimu lebih mudah, atau sekadar menyapa.'], links: [['hello@kanacraft.com', 'mailto:hello@kanacraft.com']] },
     ],
     ui: {
       shot: 'Screenshot', sound: 'Suara', time: 'Waktu', close: 'Tutup', more: 'Lainnya', lang: 'English',

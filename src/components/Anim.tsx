@@ -2,8 +2,6 @@
 /** Small looping illustrations that fill each slide. Pure SVG + CSS; they hold still under reduced motion. */
 import s from './anim.module.css';
 
-/** platforms and SDKs on the "What we make" slide. To show a logo, put the official file in public/logos and set `file`. */
-const LOGOS: { name: string; file?: string }[] = [{ name: 'Android' }, { name: 'iOS' }];
 const SAKUIN_U = 'M112 25V42A12 12 0 0 0 136 42V25';
 
 export default function Anim({ kind }: { kind: string }) {
@@ -15,14 +13,24 @@ export default function Anim({ kind }: { kind: string }) {
       <p className={s.l3}><b>✓</b> ready<span className={s.caret} /></p>
     </div>
   );
-  if (kind === 'logos') return (
-    <div className={s.logos} aria-hidden="true">
-      {LOGOS.map((k, i) => (
-        <span key={k.name} className={s.tile} style={{ animationDelay: `${i * 0.4}s` }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {k.file ? <img src={`/logos/${k.file}`} alt={k.name} /> : <b>{k.name}</b>}
-        </span>
-      ))}
+  if (kind === 'kmp') return (
+    <div className={s.kmp} aria-hidden="true">
+      <div className={s.code}>
+        <span className={s.tag}>shared</span>
+        <p><i>expect</i> fun today(): Day</p>
+        <p><i>fun</i> remind(bill: Bill)</p>
+        <p className={s.dim}>{'// one codebase'}</p>
+      </div>
+      <svg className={s.wires} viewBox="0 0 300 70" preserveAspectRatio="none"><path d="M150 0C150 35 51 30 51 70M150 0V70M150 0C150 35 258 30 258 70" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="4 6" opacity=".4" /><circle r="4" className={s.p1} /><circle r="4" className={s.p2} /><circle r="4" className={s.p3} /></svg>
+      <div className={s.devices}>
+        {(['Android', 'iOS'] as const).map((k) => (
+          <figure key={k} className={k === 'iOS' ? s.ios : s.android}>
+            <div className={s.screen}><span className={k === 'iOS' ? s.island : s.punch} /><i className={s.hdr} /><i className={s.cardA} /><i className={s.cardB} /><i className={s.cardB} /></div>
+            <figcaption>{k}</figcaption>
+          </figure>
+        ))}
+        <figure className={s.lib}><div className={s.box}><b>{'{ }'}</b></div><figcaption>KMP library</figcaption></figure>
+      </div>
     </div>
   );
   if (kind === 'shelf') return (
