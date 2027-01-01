@@ -1,9 +1,10 @@
 import { Pix, rng, bayer } from '../pix';
 import { R } from '../palette';
 import { iso } from '../iso';
+import { clump } from './draw';
 import { ROOM_OX, ROOM_OY, ROOM_W, ROOM_H, RX, RY, WH, U, type TimeKey } from './room';
 
-/** The village around the room: sky, far mountains, near hills with rice terraces, and the kos house below our floor. */
+/** Around the room: sky, grass, trees beside the house, and the kos house below our floor. */
 const hash = (x: number, y: number) => { let h = x * 374761393 + y * 668265263; h = (h ^ (h >> 13)) * 1274126177; return ((h ^ (h >> 16)) >>> 0) / 4294967296; };
 const litShare = (t: TimeKey) => (t === 'night' ? 0.5 : t === 'dusk' ? 0.32 : t === 'dawn' ? 0.12 : 0.04);
 
@@ -24,47 +25,39 @@ export function bakeSky(w: number, h: number, t: TimeKey): Pix {
   else if (t === 'dusk' || t === 'dawn') { for (let y = -8; y <= 8; y++) for (let x = -8; x <= 8; x++) if (Math.hypot(x, y) <= 8) p.set(cx + x, cy + 30 + y, Math.hypot(x, y) > 6.5 ? R.dusk[3] : R.dusk[4]); }
   return p;
 }
-const TAU = Math.PI * 2;
-/** ground colour under the near hills, per time (engine tints the fill below the strip with it) */
-export const groundHex = (t: TimeKey) => (t === 'night' ? '#17303A' : t === 'dusk' ? '#1F4F48' : '#2F7A52');
-/** repeating village strip; layer 0 far mountains, 1 near hills with rice terraces, palms and houses. Bottom rows solid. */
-export function bakeSkyline(layer: 0 | 1, t: TimeKey, W = 480, H = 260): Pix {
-  const p = new Pix(W, H), rand = rng(layer ? 77 : 31), lit = litShare(t) + 0.2, night = t === 'night', dusk = t === 'dusk';
-  if (layer === 0) {
-    const body = night ? R.city[1] : dusk ? R.dusk[1] : R.city[3], lite = night ? R.city[2] : dusk ? R.dusk[2] : R.city[4], dark = night ? R.city[0] : dusk ? R.dusk[0] : R.city[2];
-    for (let x = 0; x < W; x++) {
-      const ridge = 52 + 12 * Math.sin(TAU * x / W * 3) + 7 * Math.sin(TAU * x / W * 7 + 1), vol = Math.min(150, 168 - Math.abs(x - 150) * 0.95);
-      const h = Math.max(ridge, vol), top = Math.round(H - 110 - h);
-      for (let y = Math.max(0, top); y < H; y++) { const slope = x < 150 && vol >= ridge; p.set(x, y, y === top ? lite : slope && (y - top) < 60 && bayer(x, y) < 0.5 ? lite : (y - top) > 70 && bayer(x, y) < 0.5 ? dark : body); }
-    }
-    return p;
-  }
-  const g = night ? [R.leaf[0], R.city[0], R.leaf[1]] : dusk ? [R.leaf[1], R.dusk[0], R.leaf[2]] : [R.leaf[3], R.leaf[4], R.leaf[2]];
-  const ground = night ? R.leaf[0] : dusk ? R.leaf[1] : R.leaf[2];
-  const hill = (x: number) => Math.round(118 + 16 * Math.sin(TAU * x / W * 2) + 7 * Math.sin(TAU * x / W * 5 + 1));
-  for (let x = 0; x < W; x++) {
-    const top = H - hill(x);
-    for (let y = top; y < H; y++) { const d = y - top; let c = d > 96 ? ground : (d % 8 === 0 ? g[2] : (Math.floor(d / 8) % 2 ? g[0] : g[1])); if (d > 0 && d % 8 !== 0 && bayer(x, y) < 0.18) c = g[2]; p.set(x, y, c); }
-  }
-  // houses: white walls, red tile roofs, a window that may be lit
-  for (let i = 0; i < 5; i++) {
-    const hx = Math.floor(rand() * (W - 20)), hy = H - hill(hx + 8) + 6, wall = night ? R.city[1] : dusk ? R.plaster[1] : R.paper[2], roof = night ? R.red[0] : R.red[2];
-    for (let y = 0; y < 8; y++) for (let x = 0; x < 16; x++) p.set(hx + x, hy - y, wall);
-    for (let y = 0; y < 5; y++) for (let x = -1 - (4 - y); x < 17 + (4 - y) - 8; x++) p.set(hx + x + 4, hy - 8 - y, roof);
-    const on = rand() < lit; p.rect(hx + 4, hy - 5, 3, 3, on && t !== 'noon' ? R.glow[0] : R.ink[1]); p.rect(hx + 10, hy - 6, 3, 6, night ? R.oak[0] : R.oak[1]);
-  }
-  // coconut palms
-  let x = 6 + Math.floor(rand() * 20);
-  while (x < W - 8) {
-    const base = H - hill(x) + 4, h = 24 + Math.floor(rand() * 14), lean = rand() < 0.5 ? -1 : 1, trunk = night ? R.city[0] : R.oak[1], frond = night ? R.leaf[0] : dusk ? R.leaf[1] : R.leaf[2], lite = night ? R.leaf[1] : R.leaf[3];
-    let tx = x;
-    for (let y = 0; y < h; y++) { if (y % 9 === 8) tx += lean; p.set(tx, base - y, trunk); }
-    const top = base - h;
-    for (const [dx, dy] of [[-1, 0], [1, 0], [-1, -1], [1, -1], [0, 1]]) for (let k = 1; k < 8; k++) { const fx = tx + dx * k, fy = top + dy * Math.floor(k / 3) + Math.floor(k * k / 14); p.set(fx, fy, k < 3 ? lite : frond); if (k > 4) p.set(fx, fy + 1, frond); }
-    p.set(tx, top, lite); p.set(tx - 1, top + 2, R.oak[0]); p.set(tx + 1, top + 2, R.oak[0]);
-    x += 22 + Math.floor(rand() * 48);
-  }
-  return p;
+/** ground colour around the house, per time */
+export const groundHex = (t: TimeKey) => (t === 'night' ? '#1F4F48' : t === 'dusk' ? '#2F7A52' : '#4E9E5C');
+export const TREE_PAD = 130;
+/** trees and bushes beside the house, in room screen space widened by TREE_PAD on both sides.
+ *  back: drawn behind the house (peeking past its walls), front: beside it at the foot. */
+export function bakeTrees(seed = 5): { back: Pix; front: Pix } {
+  const W = ROOM_W + TREE_PAD * 2, H = ROOM_H + FACADE_D + 30, rand = rng(seed);
+  const back = new Pix(W, H), front = new Pix(W, H), X = RX * U, Y = RY * U, D = FACADE_D;
+  const at = (sx: number, sy: number): [number, number] => [ROOM_OX + TREE_PAD + sx, ROOM_OY + sy];
+  const shade = (p: Pix, x: number, y: number, rx: number) => { for (let j = -3; j <= 3; j++) for (let i = -rx; i <= rx; i++) if ((i * i) / (rx * rx) + (j * j) / 9 <= 1 && bayer(x + i, y + j) < 0.6) p.set(x + i, y + j, R.leaf[1]); };
+  const tree = (p: Pix, x: number, y: number, h: number, r: number) => {
+    shade(p, x, y, r - 4);
+    for (let j = 0; j < h; j++) { p.set(x - 1, y - j, R.oak[1]); p.set(x, y - j, R.oak[2]); p.set(x + 1, y - j, R.oak[1]); }
+    const cy = y - h - r * 0.5;
+    clump(p, x - r * 0.45, cy + r * 0.25, r * 0.7, r * 0.6, [...R.leaf], rand); clump(p, x + r * 0.45, cy + r * 0.3, r * 0.7, r * 0.6, [...R.leaf], rand); clump(p, x, cy - r * 0.2, r * 0.8, r * 0.7, [...R.leaf], rand);
+  };
+  const palm = (p: Pix, x: number, y: number, h: number) => {
+    shade(p, x, y, 8); let tx = x; const lean = rand() < 0.5 ? -1 : 1;
+    for (let j = 0; j < h; j++) { if (j % 10 === 9) tx += lean; p.set(tx, y - j, j % 4 === 0 ? R.oak[1] : R.oak[2]); p.set(tx + 1, y - j, R.oak[1]); }
+    const top = y - h;
+    for (const [dx, dy] of [[-1, 0], [1, 0], [-1, -0.6], [1, -0.6], [-0.4, 0.4], [0.4, 0.4]]) for (let k = 1; k < 16; k++) { const fx = Math.round(tx + dx * k), fy = Math.round(top + dy * k * 0.5 + (k * k) / 22); p.set(fx, fy, k < 5 ? R.leaf[4] : R.leaf[3]); p.set(fx, fy + 1, R.leaf[2]); }
+    p.set(tx, top + 1, R.oak[0]); p.set(tx + 2, top + 2, R.oak[0]);
+  };
+  const bush = (p: Pix, x: number, y: number, r: number) => { shade(p, x, y + 1, r); clump(p, x, y - r * 0.5, r, r * 0.65, [...R.leaf], rand); };
+  // the house's foot: left corner (0,Y), front corner (X,Y), right corner (X,0), all at ground level
+  const [lx, ly] = iso(0, Y, -D), [rx, ry] = iso(X, 0, -D);
+  // behind: tall trees past the back corners
+  tree(back, ...at(lx + 6, ly - 46), 30, 26); palm(back, ...at(rx - 10, ry - 52), 70);
+  // beside, on the ground
+  tree(front, ...at(lx - 26, ly + 4), 24, 22); bush(front, ...at(lx - 8, ly + 12), 8); palm(front, ...at(lx - 58, ly - 8), 56); bush(front, ...at(lx - 44, ly + 14), 6);
+  tree(front, ...at(rx + 30, ry + 2), 28, 24); bush(front, ...at(rx + 10, ry + 10), 9); palm(front, ...at(rx + 66, ry - 10), 62); bush(front, ...at(rx + 52, ry + 14), 7);
+  back.selout(); front.selout();
+  return { back, front };
 }
 export const FACADE_D = WH + 22;
 /** the kos house under our floor: one storey of plaster with wooden windows, a stone plinth, grass at the foot */

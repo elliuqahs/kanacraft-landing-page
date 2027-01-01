@@ -32,7 +32,8 @@ Next.js 16 (App Router) · TypeScript strict · PixiJS v8 · zustand · Tweakpan
    - The maker codes, wanders to shelf/plant/window/board, codes again.
    - Generated lo-fi loop (electric-piano chords, bass, swung drums, vinyl crackle, tape wobble; no samples) and soft keyboard ticks, muted until turned on. Screenshot. Wheel zoom, drag pan.
 2b. **Story page (done):** text column (EN/ID, real HTML for search and screen readers) beside a sticky room. The section in the middle of the reading area sets `focus`; the camera zooms one step and frames that object (desk, Sakuin shelf, bookshelf, note board). Mobile: room on top (58vh), text below. Room auto-fits its integer zoom. WASD anywhere, arrow keys when the room has focus; no wheel zoom (page scrolls).
-   - Village around the room: dithered sky per time (stars, moon, sun), far mountains with a volcano, near hills with rice terraces, coconut palms and small houses (parallax), and the kos house under our floor (one storey, wooden windows, stone plinth, grass). The window view matches (hills, rice field, palms, the odd train).
+   - Around the room: dithered sky per time (stars, moon, sun), grass to the horizon, leafy trees, coconut palms and bushes beside the house, and the kos house under our floor (one storey, wooden windows, stone plinth, grass). The window view keeps hills, rice field, palms and the odd train.
+   - Text column is light (cream, navy), with the KanaCraft mark in the header; the mark is also the site icon (src/app/icon.svg).
    - Camera: walking (WASD or click) makes it follow the visitor; scrolling the page hands it back to the story.
    - Shelf section lists projects as cards that link to each project's own page; no per-project contact details here.
    - Story sections: what we do, Sakuin features, how we work, about this room (controls), contact; pixel icons, chips, header with EN/ID.

@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { useKC } from '@/game/store';
 import { COPY } from '@/game/i18n';
 import s from './story.module.css';
+import Logo from './Logo';
 
 /** 8×8 pixel icons: '#' = ink, '+' = accent */
 const ICONS: Record<string, string[]> = {
@@ -42,7 +43,7 @@ export default function Story() {
   return (
     <div ref={root} className={s.text}>
       <header className={s.head}>
-        <a href="#top" className={s.mark}>KanaCraft</a>
+        <a href="#top" className={s.mark}><Logo size={34} /><span>KanaCraft</span></a>
         <button className={s.lang} onClick={() => set({ lang: lang === 'en' ? 'id' : 'en' })} aria-label={c.ui.lang}>{lang === 'en' ? 'ID' : 'EN'}</button>
       </header>
       {c.story.map((x, i) => (

@@ -1,5 +1,5 @@
-import { Application, Container, RenderTexture, Sprite, Texture, TextureSource, TilingSprite } from 'pixi.js';
-import { bakeSky, bakeSkyline, bakeFacade, groundHex } from './sprites/city';
+import { Application, Container, RenderTexture, Sprite, Texture, TextureSource } from 'pixi.js';
+import { bakeSky, bakeTrees, bakeFacade, groundHex, TREE_PAD } from './sprites/city';
 import { buildAtlas, spriteKey, type SpriteDef } from './atlas';
 import { gradeFilter, paletteTexture } from './filter';
 import { GRADE } from './grade';
@@ -80,13 +80,14 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
   drawView(0);
   const view = new Sprite(viewTex); view.zIndex = -3; world.addChild(view);
   const shell = new Sprite(texOf(bakeRoom(state.rugs))); shell.zIndex = -2; world.addChild(shell);
-  // city around the room: sky (screen-fixed), two parallax skyline strips, ground, and the kos building under our floor
+  // around the room: sky (screen-fixed), grass to the horizon, trees beside the house, and the kos house under our floor
   const facade = new Sprite(); facade.zIndex = -4; world.addChild(facade);
-  const back = new Container(), sky = new Sprite(), far = new TilingSprite({ texture: Texture.EMPTY, width: 8, height: 260 }), nearL = new TilingSprite({ texture: Texture.EMPTY, width: 8, height: 260 });
-  const ground = new Sprite(Texture.WHITE); back.addChild(sky, far, nearL, ground);
-  const swap = (sp: Sprite | TilingSprite, t: Texture) => { const old = sp.texture; sp.texture = t; if (old && old !== Texture.EMPTY && old !== Texture.WHITE) old.destroy(true); };
+  const trees = bakeTrees(), treeBack = new Sprite(texOf(trees.back)), treeFront = new Sprite(texOf(trees.front));
+  treeBack.x = treeFront.x = -TREE_PAD; treeBack.zIndex = -5; treeFront.zIndex = -1; world.addChild(treeBack, treeFront);
+  const back = new Container(), sky = new Sprite(), ground = new Sprite(Texture.WHITE); back.addChild(sky, ground);
+  const swap = (sp: Sprite, t: Texture) => { const old = sp.texture; sp.texture = t; if (old && old !== Texture.EMPTY && old !== Texture.WHITE) old.destroy(true); };
   let skyW = 0, skyH = 0;
-  const bakeCity = () => { swap(far, texOf(bakeSkyline(0, time))); swap(nearL, texOf(bakeSkyline(1, time))); swap(facade, texOf(bakeFacade(time))); skyW = 0; ground.tint = groundHex(time); };
+  const bakeCity = () => { swap(facade, texOf(bakeFacade(time))); skyW = 0; ground.tint = groundHex(time); };
   bakeCity();
 
   // ---------- lights ----------
@@ -350,11 +351,7 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
     const ox = Math.floor(rtW / 2 - cam.x), oy = Math.floor(rtH / 2 - cam.y), fx = (rtW / 2 - cam.x) - ox, fy = (rtH / 2 - cam.y) - oy;
     world.x = ox; world.y = oy; lights.x = ox; lights.y = oy;
     if (skyW !== rtW || skyH !== rtH) { skyW = rtW; skyH = rtH; swap(sky, texOf(bakeSky(rtW, rtH, time))); }
-    const oy0 = Math.floor(rtH / 2 - (ROOM_H / 2 + 6)), ox0 = Math.floor(rtW / 2 - ROOM_W / 2), hz = oy0 + ROOM_OY + 40;
-    far.width = nearL.width = rtW; far.tilePosition.x = Math.round((ox - ox0) * 0.25); nearL.tilePosition.x = Math.round((ox - ox0) * 0.5 + 140);
-    far.y = Math.round(hz - 150 + (oy - oy0) * 0.25); nearL.y = Math.round(hz - 165 + (oy - oy0) * 0.5);
-    far.height = nearL.height = 260;
-    ground.x = 0; ground.y = nearL.y + 260; ground.width = rtW; ground.height = Math.max(0, rtH - ground.y);
+    ground.x = 0; ground.y = oy + ROOM_OY + 96; ground.width = rtW; ground.height = Math.max(0, rtH - ground.y);
     app.renderer.render({ container: back, target: rtWorld, clear: true, clearColor: [0, 0, 0, 1] });
     app.renderer.render({ container: world, target: rtWorld, clear: false });
     app.renderer.render({ container: lightsWrap, target: rtLight, clear: true, clearColor: [0, 0, 0, 1] });
