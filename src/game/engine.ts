@@ -23,8 +23,33 @@ function halo(r: number, rgb: string, a = 1) {
 const texOf = (p: Pix) => { const t = Texture.from(p.toCanvas()); t.source.scaleMode = 'nearest'; return t; };
 function puffFrames() { return [0, 1, 2, 3].map((f) => { const p = new Pix(28, 14); for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, r = 4 + f * 3; const x = 14 + Math.cos(a) * r, y = 8 + Math.sin(a) * r * 0.5 - f; if (f < 3 || i % 2) p.rect(Math.round(x), Math.round(y), f < 2 ? 2 : 1, f < 2 ? 2 : 1, f < 2 ? R.paper[3] : R.paper[2]); } return texOf(p); }); }
 
+/** rim around the union of all frames' pixels: 1px ring per colour, inner first */
+function rim(frames: Pix[], cs: number[]) {
+  const n = cs.length, w = frames[0].w, h = frames[0].h, o = new Pix(w + n * 2, h + n * 2);
+  const src = new Pix(w + n * 2, h + n * 2); for (const f of frames) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (f.get(x, y)) src.set(x + n, y + n, 1);
+  for (const c of cs) {
+    const add: [number, number][] = [];
+    for (let y = 0; y < src.h; y++) for (let x = 0; x < src.w; x++) if (!src.get(x, y) && (src.get(x - 1, y) || src.get(x + 1, y) || src.get(x, y - 1) || src.get(x, y + 1))) add.push([x, y]);
+    for (const [x, y] of add) { src.set(x, y, 1); o.set(x, y, c); }
+  }
+  return o;
+}
+const FONT: Record<string, string[]> = { S: ['111', '100', '111', '001', '111'], A: ['010', '101', '111', '101', '101'], K: ['101', '101', '110', '101', '101'], U: ['101', '101', '101', '101', '111'], I: ['111', '010', '010', '010', '111'], N: ['1001', '1101', '1011', '1001', '1001'] };
+/** tiny pixel name plate */
+function plate(text: string) {
+  const gl = [...text].map((ch) => FONT[ch]), w = gl.reduce((a, g) => a + g[0].length + 1, -1) + 6, p = new Pix(w, 11);
+  p.rect(1, 0, w - 2, 11, R.ink[0]); p.rect(0, 1, w, 9, R.ink[0]); p.rect(1, 1, w - 2, 9, R.ink[2]); p.rect(2, 8, w - 4, 1, R.mint[2]);
+  let x = 3; for (const g of gl) { g.forEach((row, j) => [...row].forEach((b, i) => { if (b === '1') p.set(x + i, 2 + j, R.paper[3]); })); x += g[0].length + 1; }
+  return p;
+}
+/** sparkle marker: something new here */
+function sparkle() {
+  const p = new Pix(7, 7); for (let i = 0; i < 7; i++) { p.set(3, i, R.glow[0]); p.set(i, 3, R.glow[0]); } p.set(3, 3, R.glow[1]); p.set(3, 2, R.glow[1]); p.set(2, 3, R.glow[1]);
+  const o = rim([p], [R.ink[0]]); o.blit(p, 1, 1); return o;
+}
+
 export type Engine = { destroy: () => void };
-type Live = { it: Placed; def: SpriteDef; s: Sprite; light?: Sprite };
+type Live = { it: Placed; def: SpriteDef; s: Sprite; light?: Sprite; rim?: Sprite };
 type Actor = { x: number; y: number; f: string; route: [number, number][]; t: number; arrive?: () => void; sheet: Record<string, Texture[]>; s: Sprite };
 type P = [number, number];
 /** something a visitor can look at, with where to stand and which way to face */
@@ -75,9 +100,23 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
     const [x, y] = at(it.tx, it.ty); s.x = x - def.ax; s.y = y - def.ay; s.zIndex = (it.tx + def.fw) + (it.ty + def.fd);
     const l: Live = { it, def, s }; const item = ITEM[it.key];
     if (item.light) { const [cx, cy] = at(it.tx + def.fw / 2, it.ty + def.fd / 2); l.light = addLight(LT[item.light.kind], cx + (it.f ? -item.light.x : item.light.x), cy + item.light.y); }
+    if (item.panel) { l.rim = new Sprite(texOf(rim(def.pix, [R.mint[3], R.mint[1]]))); l.rim.x = s.x - 2; l.rim.y = s.y - 2; l.rim.zIndex = s.zIndex + 0.01; l.rim.visible = false; world.addChild(l.rim); }
     for (let i = 0; i < def.fw; i++) for (let j = 0; j < def.fd; j++) occ.add(it.tx + i + ',' + (it.ty + j));
     live.push(l);
   }
+  // Sakuin shelf: name plate always, sparkle until the visitor has looked once
+  const SEEN = 'kanacraft-seen-sakuin';
+  let seen = false; try { seen = localStorage.getItem(SEEN) === '1'; } catch { /* storage blocked */ }
+  const shelf = live.find((l) => l.it.key === 'pedestal');
+  const tag = new Sprite(texOf(plate('SAKUIN'))), spark = new Sprite(texOf(sparkle()));
+  let tagY = 0;
+  if (shelf) {
+    const f0 = shelf.def.pix[0]; let top = 0; while (top < f0.h && ![...Array(f0.w).keys()].some((x) => f0.get(x, top))) top++;
+    tag.x = Math.round(shelf.s.x + f0.w / 2 - tag.texture.width / 2); tagY = shelf.s.y + top - 15; tag.y = tagY;
+    spark.x = Math.round(shelf.s.x + f0.w / 2 - 4); tag.zIndex = spark.zIndex = 998; world.addChild(tag, spark);
+  }
+  spark.visible = !seen && !!shelf; tag.visible = !!shelf;
+  let hover = '';
   const free = (x: number, y: number) => x >= 0 && y >= 0 && x < RX && y < RY && !occ.has(x + ',' + y);
   /** BFS on tiles; the goal tile may be a seat (e.g. the chair) */
   function path(from: P, to: P) {
@@ -185,7 +224,7 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
   const onDown = (e: PointerEvent) => { used(); drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false }; app.canvas.setPointerCapture(e.pointerId); };
   const onMove = (e: PointerEvent) => {
     if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true; if (drag.moved) { cam.x = Math.max(0, Math.min(ROOM_W, drag.cx - dx / zoom)); cam.y = Math.max(0, Math.min(ROOM_H, drag.cy - dy / zoom)); userPan = 4; } return; }
-    if (e.pointerType === 'mouse') { const [ax, ay] = toArt(e.clientX, e.clientY); app.canvas.style.cursor = hitSpot(ax, ay) ? 'pointer' : 'default'; }
+    if (e.pointerType === 'mouse') { const [ax, ay] = toArt(e.clientX, e.clientY); const h = hitSpot(ax, ay); hover = h?.key ?? ''; app.canvas.style.cursor = h ? 'pointer' : 'default'; }
   };
   const onUp = (e: PointerEvent) => {
     const d = drag; drag = null; if (!d || d.moved || st().panel || summon > 0) return;
@@ -194,6 +233,8 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
     const [tx, ty] = screenToTile(ax - ROOM_OX, ay - ROOM_OY);
     if (free(Math.floor(tx), Math.floor(ty))) { const r = path([me.x, me.y], [tx, ty]); if (r) { me.route = r; me.arrive = undefined; } }
   };
+  const onLeave = () => { hover = ''; };
+  app.canvas.addEventListener('pointerleave', onLeave);
   app.canvas.addEventListener('pointerdown', onDown); app.canvas.addEventListener('pointermove', onMove); app.canvas.addEventListener('pointerup', onUp); app.canvas.addEventListener('pointercancel', onUp);
   const onWheel = (e: WheelEvent) => { e.preventDefault(); const z = Math.max(2, Math.min(5, st().zoom + (e.deltaY < 0 ? 1 : -1))); if (z !== st().zoom) st().set({ zoom: z }); };
   app.canvas.addEventListener('wheel', onWheel, { passive: false });
@@ -226,6 +267,7 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
     if (s.zoom !== p.zoom) zoom = s.zoom;
     if (s.time !== p.time) { time = resolveTime(s.time); applyGrade(); drawView(clock); }
     if (s.muted !== p.muted) sfx.setMuted(s.muted);
+    if (s.panel === 'sakuin' && !seen) { seen = true; spark.visible = false; try { localStorage.setItem(SEEN, '1'); } catch { /* storage blocked */ } }
     if (s.goto && s.goto !== p.goto) { const sp = s.goto === 'maker' ? makerSpot() : spots([me.x, me.y]).find((x) => x.panel === s.goto); st().set({ goto: null }); if (sp) goLook(sp); }
   });
   const offBus = bus.on((c) => {
@@ -264,6 +306,9 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
       if (Math.hypot(maker.x - me.x, maker.y - me.y) < 1.4) near = makerSpot();
     }
     const nk = near ? near.panel : ''; if (nk !== lastNear) { lastNear = nk; st().set({ near: nk || null }); }
+    // highlight what the pointer is over or what the visitor stands next to; bob the sparkle
+    for (const l of live) if (l.rim) l.rim.visible = !st().panel && (hover === l.it.id || near?.key === l.it.id);
+    if (spark.visible) { const b = reduce ? 0 : Math.round(Math.sin(clock * 3) * 1.5); spark.y = tagY - 10 + b; }
     // lights by time
     bulbSprites.forEach((b, i) => { b.visible = night && (reduce || time !== 'night' || Math.sin(clock * 1.4 + i) > -0.85); });
     beam.visible = time === 'noon' || time === 'dawn';
@@ -288,7 +333,7 @@ export async function createEngine(host: HTMLElement): Promise<Engine> {
     destroy() {
       unsub(); offBus(); app.ticker.remove(tick);
       window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', onBlur);
-      app.canvas.removeEventListener('pointerdown', onDown); app.canvas.removeEventListener('pointermove', onMove); app.canvas.removeEventListener('pointerup', onUp); app.canvas.removeEventListener('pointercancel', onUp); app.canvas.removeEventListener('wheel', onWheel);
+      app.canvas.removeEventListener('pointerdown', onDown); app.canvas.removeEventListener('pointermove', onMove); app.canvas.removeEventListener('pointerup', onUp); app.canvas.removeEventListener('pointercancel', onUp); app.canvas.removeEventListener('wheel', onWheel); app.canvas.removeEventListener('pointerleave', onLeave);
       sfx.dispose();
       for (const rt of [rtWorld, rtLight, rtPost, ...trash]) rt.destroy(true);
       app.destroy(true, { children: true, texture: true });

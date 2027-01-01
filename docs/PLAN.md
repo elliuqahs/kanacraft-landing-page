@@ -27,6 +27,7 @@ Next.js 16 (App Router) · TypeScript strict · PixiJS v8 · zustand · Tweakpan
 2. **Visitors (done):**
    - Visitor avatar drops in by the door. Walk with arrow keys/WASD or click/tap the floor (BFS path).
    - Click/tap anything (Sakuin shelf, desk, poster, note board, window, door, bed, bookshelf, plant, the maker): the avatar walks there, faces it, and its panel opens. Standing next to something shows "E · Look". EN/ID.
+   - Discoverability: SAKUIN name plate over the shelf; a bobbing sparkle until the visitor has opened it once (localStorage); mint rim on anything the pointer is over or the visitor stands next to.
    - Quick buttons: See Sakuin, Say hi (walks to the shelf / note board).
    - The maker codes, wanders to shelf/plant/window/board, codes again.
    - WebAudio room tone and keyboard ticks, muted until turned on. Screenshot. Wheel zoom, drag pan.
