@@ -9,18 +9,11 @@
 .caret{display:inline-block;width:8px;height:16px;margin-left:6px;background:#E9E6F2;vertical-align:-2px;animation:blink 1s steps(1) infinite}
 @keyframes type{0%{width:0}18%,100%{width:100%}}
 @keyframes blink{50%{opacity:0}}
-/* phones */
-.phones{display:flex;gap:28px;justify-content:center;align-items:flex-end}
-.phones figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:10px;font:400 14px var(--font-pixel),monospace;color:var(--muted)}
-.ios .screen,.android .screen{position:relative;width:130px;height:250px;background:#F8F6F0;border:7px solid #1B1A2C;overflow:hidden}
-.ios .screen{border-radius:30px}.android .screen{border-radius:18px;height:240px}
-.ios{animation:float 5s ease-in-out infinite}.android{animation:float 5s ease-in-out infinite 2.5s}
-.island{position:absolute;top:8px;left:50%;width:42px;height:12px;border-radius:8px;background:#1B1A2C;transform:translateX(-50%);z-index:1}
-.punch{position:absolute;top:9px;left:50%;width:10px;height:10px;border-radius:50%;background:#1B1A2C;transform:translateX(-50%);z-index:1}
-.feed{position:absolute;inset:30px 10px 0;display:flex;flex-direction:column;gap:8px;animation:feed 6s linear infinite}
-.feed i{display:block;height:34px;border-radius:8px;background:#E3F5F1;flex:none}
-.feed i:nth-child(2n){background:#E6EAF8}.feed i:nth-child(3n){background:#FBE3DE;height:22px}
-@keyframes feed{to{transform:translateY(-126px)}}
+/* logos */
+.logos{display:flex;flex-wrap:wrap;gap:18px;justify-content:flex-start}
+.tile{position:relative;display:grid;place-items:center;width:112px;height:112px;border-radius:24px;background:var(--card);box-shadow:5px 5px 0 var(--accent);animation:float 5s ease-in-out infinite}
+.tile img{width:60px;height:60px;object-fit:contain;position:relative;z-index:1}
+.tile b{font:400 18px var(--font-pixel),monospace;color:var(--head);font-weight:400}
 @keyframes float{50%{transform:translateY(-8px)}}
 /* shelf */
 .shelf{display:flex;flex-direction:column;gap:0;padding:14px 18px 0;background:#8F6446;border-radius:6px;box-shadow:6px 6px 0 var(--accent)}
@@ -54,4 +47,4 @@
 .mail{height:200px}
 .plane{offset-path:path('M20 170C80 60 180 200 250 80');animation:fly 4s ease-in-out infinite}
 @keyframes fly{0%{offset-distance:0;opacity:0}10%{opacity:1}85%{opacity:1}100%{offset-distance:100%;opacity:0}}
-@media (prefers-reduced-motion:reduce){.term p{width:100%}.term p,.caret,.ios,.android,.feed,.slot,.app,.card,.spark,.row path,.keys kbd,.click i,.plane{animation:none}.row path{stroke-dashoffset:0}.plane{offset-distance:90%}}
+@media (prefers-reduced-motion:reduce){.term p{width:100%}.term p,.caret,.tile,.slot,.app,.card,.spark,.row path,.keys kbd,.click i,.plane{animation:none}.row path{stroke-dashoffset:0}.plane{offset-distance:90%}}

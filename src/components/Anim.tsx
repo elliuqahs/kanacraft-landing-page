@@ -1,6 +1,9 @@
+'use client';
 /** Small looping illustrations that fill each slide. Pure SVG + CSS; they hold still under reduced motion. */
 import s from './anim.module.css';
 
+/** platforms and SDKs on the "What we make" slide. To show a logo, put the official file in public/logos and set `file`. */
+const LOGOS: { name: string; file?: string }[] = [{ name: 'Android' }, { name: 'iOS' }];
 const SAKUIN_U = 'M112 25V42A12 12 0 0 0 136 42V25';
 
 export default function Anim({ kind }: { kind: string }) {
@@ -12,16 +15,13 @@ export default function Anim({ kind }: { kind: string }) {
       <p className={s.l3}><b>✓</b> ready<span className={s.caret} /></p>
     </div>
   );
-  if (kind === 'phones') return (
-    <div className={s.phones} aria-hidden="true">
-      {(['ios', 'android'] as const).map((k) => (
-        <figure key={k} className={s[k]}>
-          <div className={s.screen}>
-            <span className={k === 'ios' ? s.island : s.punch} />
-            <div className={s.feed}>{[0, 1, 2, 3, 4, 5].map((n) => <i key={n} />)}</div>
-          </div>
-          <figcaption>{k === 'ios' ? 'iOS' : 'Android'}</figcaption>
-        </figure>
+  if (kind === 'logos') return (
+    <div className={s.logos} aria-hidden="true">
+      {LOGOS.map((k, i) => (
+        <span key={k.name} className={s.tile} style={{ animationDelay: `${i * 0.4}s` }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {k.file ? <img src={`/logos/${k.file}`} alt={k.name} /> : <b>{k.name}</b>}
+        </span>
       ))}
     </div>
   );

@@ -8,7 +8,7 @@ export const COPY: Record<Lang, Copy> = {
   en: {
     panels: {
       sakuin: { t: 'Sakuin', tag: 'Coming soon to Google Play & App Store', b: ['Sakuin keeps every subscription and the card or e-wallet that pays for it in one pocket, and reminds you before each bill.', 'Free to use. Sakuin Pro is a one-time purchase.'], link: ['Visit sakuin.kanacraft.com', 'https://sakuin.kanacraft.com/'] },
-      desk: { t: 'KanaCraft', b: ['This is our workshop. A small kos room in the middle of the city where we build apps for phones, try ideas, and keep what we make on the shelf.', 'Some of it ships. Some of it stays on the workbench a little longer.'] },
+      desk: { t: 'KanaCraft', b: ['This is our workshop. A small room where we build apps for phones, try ideas, and keep what we make on the shelf.', 'Some of it ships. Some of it stays on the workbench a little longer.'] },
       board: { t: 'Note board', b: ['Ideas, bugs and a to-do list that never gets shorter.', 'Want to say hi or work on something together? Leave us a note.'], link: ['hello@kanacraft.com', 'mailto:hello@kanacraft.com'] },
       window: { t: 'The city', b: ['Rooftops, lights and the odd train. The view follows the time of day where you are.'] },
       door: { t: 'The street', b: ['The street outside opens soon.'] },
@@ -18,8 +18,8 @@ export const COPY: Record<Lang, Copy> = {
       maker: { t: 'The maker', b: ['Busy, but always happy to see a visitor.'] },
     },
     story: [
-      { id: 'top', focus: null, anim: 'terminal', h: 'A small room where we make apps.', b: ['KanaCraft is a small workshop in a kos room in the middle of the city. We make apps for phones, one at a time, from the first sketch to the store.', 'This page is the room itself. Walk around, or keep scrolling.'], links: [['See the shelf', '#shelf'], ['Say hi', '#hi']] },
-      { id: 'what', focus: 'desk', anim: 'phones', h: 'What we make', b: ['Apps for Android and iOS. We do the whole thing ourselves: the idea, the screens, the code, and the release.', 'After launch we keep fixing and improving what is already out there.'] },
+      { id: 'top', focus: null, anim: 'terminal', h: 'A small room where we make apps.', b: ['KanaCraft is a small workshop. We make apps for phones, one at a time, from the first sketch to the store.', 'This page is the room itself. Walk around, or keep scrolling.'], links: [['See the shelf', '#shelf'], ['Say hi', '#hi']] },
+      { id: 'what', focus: 'desk', anim: 'logos', h: 'What we make', b: ['Apps for Android and iOS. We do the whole thing ourselves: the idea, the screens, the code, and the release.', 'After launch we keep fixing and improving what is already out there.'] },
       { id: 'shelf', focus: 'sakuin', anim: 'shelf', h: 'On the shelf', b: ['Everything we finish goes on the shelf. Each one has its own page.'], cta: ['Check the shelf', 'sakuin'] },
       { id: 'how', focus: 'books', anim: 'checks', h: 'How we work', b: ['We keep each app small and focused on one job.', 'Buttons and messages are written in plain words.', 'Nothing leaves the room before it has run on a real phone.'] },
       { id: 'room', focus: 'maker', anim: 'keys', h: 'The room', b: ['The one at the desk is the maker. He codes, reads, waters the plant, looks out the window, and goes back to the code.', 'The light outside follows the time where you are.'] },
@@ -35,7 +35,7 @@ export const COPY: Record<Lang, Copy> = {
   id: {
     panels: {
       sakuin: { t: 'Sakuin', tag: 'Segera hadir di Google Play & App Store', b: ['Sakuin menyimpan semua langganan dan kartu atau e-wallet yang membayarnya dalam satu kantong, lalu mengingatkanmu sebelum setiap tagihan.', 'Gratis dipakai. Sakuin Pro cukup sekali bayar.'], link: ['Kunjungi sakuin.kanacraft.com', 'https://sakuin.kanacraft.com/'] },
-      desk: { t: 'KanaCraft', b: ['Ini workshop kami. Sebuah kamar kos kecil di tengah kota tempat kami membuat aplikasi untuk HP, mencoba ide, dan memajang hasilnya di rak.', 'Sebagian sudah rilis. Sebagian masih betah di workbench.'] },
+      desk: { t: 'KanaCraft', b: ['Ini workshop kami. Sebuah kamar kecil tempat kami membuat aplikasi untuk HP, mencoba ide, dan memajang hasilnya di rak.', 'Sebagian sudah rilis. Sebagian masih betah di workbench.'] },
       board: { t: 'Papan catatan', b: ['Ide, bug, dan daftar tugas yang tidak pernah berkurang.', 'Mau menyapa atau mengerjakan sesuatu bersama? Tinggalkan catatan untuk kami.'], link: ['hello@kanacraft.com', 'mailto:hello@kanacraft.com'] },
       window: { t: 'Kota', b: ['Atap-atap gedung, lampu, dan sesekali kereta lewat. Pemandangannya mengikuti waktu di tempatmu.'] },
       door: { t: 'Jalanan', b: ['Jalanan di luar segera dibuka.'] },
@@ -45,8 +45,8 @@ export const COPY: Record<Lang, Copy> = {
       maker: { t: 'Si pembuat', b: ['Sibuk, tapi selalu senang ada tamu.'] },
     },
     story: [
-      { id: 'top', focus: null, anim: 'terminal', h: 'Kamar kecil tempat kami membuat aplikasi.', b: ['KanaCraft adalah bengkel kecil di sebuah kamar kos di tengah kota. Kami membuat aplikasi untuk HP, satu per satu, dari sketsa pertama sampai ke toko aplikasi.', 'Halaman ini adalah kamarnya. Silakan jalan-jalan, atau terus gulir ke bawah.'], links: [['Lihat rak', '#shelf'], ['Sapa kami', '#hi']] },
-      { id: 'what', focus: 'desk', anim: 'phones', h: 'Yang kami buat', b: ['Aplikasi untuk Android dan iOS. Semuanya kami kerjakan sendiri: ide, tampilan, kode, sampai rilis.', 'Setelah rilis, kami terus memperbaiki dan menyempurnakan yang sudah ada.'] },
+      { id: 'top', focus: null, anim: 'terminal', h: 'Kamar kecil tempat kami membuat aplikasi.', b: ['KanaCraft adalah bengkel kecil. Kami membuat aplikasi untuk HP, satu per satu, dari sketsa pertama sampai ke toko aplikasi.', 'Halaman ini adalah kamarnya. Silakan jalan-jalan, atau terus gulir ke bawah.'], links: [['Lihat rak', '#shelf'], ['Sapa kami', '#hi']] },
+      { id: 'what', focus: 'desk', anim: 'logos', h: 'Yang kami buat', b: ['Aplikasi untuk Android dan iOS. Semuanya kami kerjakan sendiri: ide, tampilan, kode, sampai rilis.', 'Setelah rilis, kami terus memperbaiki dan menyempurnakan yang sudah ada.'] },
       { id: 'shelf', focus: 'sakuin', anim: 'shelf', h: 'Di rak', b: ['Semua yang sudah selesai kami taruh di rak. Masing-masing punya halamannya sendiri.'], cta: ['Cek raknya', 'sakuin'] },
       { id: 'how', focus: 'books', anim: 'checks', h: 'Cara kami bekerja', b: ['Setiap aplikasi kami buat kecil dan fokus pada satu tugas.', 'Tombol dan pesan ditulis dengan kata-kata yang mudah dipahami.', 'Tidak ada yang keluar dari kamar sebelum jalan di HP sungguhan.'] },
       { id: 'room', focus: 'maker', anim: 'keys', h: 'Kamarnya', b: ['Yang duduk di meja itu si pembuat. Dia ngoding, membaca, menyiram tanaman, melihat ke luar jendela, lalu kembali ngoding.', 'Cahaya di luar mengikuti waktu di tempatmu.'] },
