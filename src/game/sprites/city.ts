@@ -107,33 +107,45 @@ export function bakeIsoCity(t: TimeKey, seed = 21): { body: Pix; glow: Pix } {
   const ox = ROOM_OX + CITY_PX, oy = ROOM_OY + CITY_PY, day = t === 'noon' || t === 'dawn', lit = litShare(t) * 0.55, G = -FACADE_D - 300;
   const S = (x: number, y: number, z: number): [number, number] => [ox + x - y, oy + (x + y) / 2 - z];
   const warm = (x: number, y: number, c: number) => { if (!day) g.set(x, y, R.glow[0]); return c; };
-  /** face texture. d = units below the roof, u = units along the face, kind: 0 apartment, 1 office glass, 2 older block */
-  const tex = (u: number, d: number, side: 0 | 1, len: number, kind: number, id: number, sx: number, sy: number) => {
-    const wall = side ? R.plaster[1] : R.plaster[2], lite = side ? R.plaster[2] : R.plaster[3];
-    if (d < 3) return lite; // parapet
-    const fl = Math.floor(d / 36), fz = d % 36;
-    if (kind === 1) { // office: curtain wall grid
-      const col = Math.floor(u / 12), cu = u % 12, on = hash(id * 31 + col + side * 7, fl) < lit;
-      if (cu === 0 || fz === 0) return R.metal[side ? 1 : 2];
-      if (on && !day) return warm(sx, sy, fz > 24 ? R.honey[3] : R.glow[0]);
-      if (day && (u + d) % 40 < 4) return R.sky[4];
-      return side ? R.city[1] : R.city[2];
+  /** face texture. u = units along the face, z = height, top = roof height. Floors share our block's module (WH, from z = -4)
+   *  so floor lines line up across the whole street. kind 0 apartment (same as ours), 1 office glass, 2 older block. */
+  const tex = (u: number, z: number, top: number, side: 0 | 1, len: number, kind: number, id: number, sx: number, sy: number) => {
+    const lite = side ? R.plaster[2] : R.plaster[3], wall = side ? R.plaster[1] : R.plaster[2];
+    if (top - z < 4) return top - z < 1 ? R.plaster[4] : lite; // parapet
+    if (u < 1) return R.plaster[4]; // lit corner edge
+    const dz = ((-z - 4) % WH + WH) % WH, fl = Math.floor((-z - 4) / WH), bay = 32, n = Math.max(1, Math.round(len / bay)), cell = len / n, k = Math.floor(u / cell), bu = u - k * cell;
+    const on = hash(id * 31 + k + side * 7, fl) < lit;
+    const glass = day ? (side ? R.city[1] : R.city[2]) : (side ? R.ink[0] : R.city[0]);
+    const lamp = () => (day ? glass : warm(sx, sy, dz > 36 ? R.honey[3] : R.glow[0]));
+    if (kind === 1) { // office curtain wall: spandrel band per half floor, 16-unit panels
+      const hz = dz % 36;
+      if (hz < 4) return side ? R.metal[2] : R.metal[3];
+      if (Math.floor(u) % 16 === 0) return R.metal[side ? 1 : 2];
+      if (on) return lamp();
+      return day && (u + z) % 48 < 4 ? R.sky[4] : glass;
     }
-    if (fz < 4) return kind === 0 ? lite : wall; // floor line
-    const bay = kind === 0 ? 28 : 18, k = Math.floor(u / bay), bu = u % bay, on = hash(id * 17 + k + side * 5, fl) < lit;
-    if (kind === 0 ? (bu < 3) : (bu < 5 || bu > 14 || fz < 10 || fz > 28)) return fz > 30 && kind === 0 ? wall : (bu < 3 && kind === 0 ? lite : wall);
-    if (kind === 0 && fz >= 24 && fz < 32) return fz === 24 ? R.metal[3] : (bu % 5 === 0 ? R.metal[2] : day ? R.city[3] : R.metal[1]); // balcony rail
-    if (on && !day) return warm(sx, sy, fz > 20 ? R.honey[3] : R.glow[0]);
-    if (day && (bu + fz) % 22 < 2) return R.sky[4];
-    return day ? (side ? R.city[1] : R.city[2]) : (side ? R.ink[0] : R.city[0]);
+    if (kind === 2) { // older block: punched windows in each bay, AC under some
+      if (dz < 4) return wall;
+      if (bu >= 7 && bu < cell - 7 && dz >= 18 && dz < 46) { const a2 = bu - 7, b2 = dz - 18; if (a2 < 1 || b2 < 1 || a2 >= cell - 15 || b2 >= 27) return R.oak[0]; return on ? lamp() : glass; }
+      if (hash(id + k, fl + side) < 0.35 && bu >= 10 && bu < 22 && dz >= 50 && dz < 58) return dz === 50 ? R.metal[2] : R.paper[2];
+      return lite;
+    }
+    // apartment, as ours
+    if (dz < 5) return dz === 4 ? R.plaster[1] : (side ? R.plaster[3] : R.plaster[4]);
+    if (bu < 3) return wall;
+    if (dz >= 48 && dz < 62) return dz === 48 ? R.metal[3] : (Math.floor(bu) - 3) % 5 === 0 ? R.metal[2] : bayer(sx, sy) < 0.5 ? (on && !day ? R.honey[2] : day ? R.city[3] : R.metal[1]) : glass;
+    if (dz >= 62) return wall;
+    if (Math.abs(bu - cell / 2) < 1) return R.metal[2];
+    if (on) return lamp();
+    return day && (u + z) % 52 < 3 ? R.sky[4] : glass;
   };
   const tower = (x0: number, y0: number, x1: number, y1: number, h: number, kind: number, id: number) => {
     const top = G + h;
     // left-front face (y = y1) and right-front face (x = x1)
-    p.poly([S(x0, y1, top), S(x1, y1, top), S(x1, y1, G), S(x0, y1, G)], (sx, sy) => { const u = sx - ox + y1, z = (u + y1) / 2 - (sy - oy); return tex(Math.floor(u - x0), Math.floor(top - z), 0, x1 - x0, kind, id, sx, sy); });
-    p.poly([S(x1, y0, top), S(x1, y1, top), S(x1, y1, G), S(x1, y0, G)], (sx, sy) => { const v = x1 - (sx - ox), z = (x1 + v) / 2 - (sy - oy); return tex(Math.floor(y1 - v), Math.floor(top - z), 1, y1 - y0, kind, id, sx, sy); });
+    p.poly([S(x0, y1, top), S(x1, y1, top), S(x1, y1, G), S(x0, y1, G)], (sx, sy) => { const u = sx - ox + y1, z = (u + y1) / 2 - (sy - oy); return tex(u - x0, Math.floor(z), top, 0, x1 - x0, kind, id, sx, sy); });
+    p.poly([S(x1, y0, top), S(x1, y1, top), S(x1, y1, G), S(x1, y0, G)], (sx, sy) => { const v = x1 - (sx - ox), z = (x1 + v) / 2 - (sy - oy); return tex(y1 - v, Math.floor(z), top, 1, y1 - y0, kind, id, sx, sy); });
     // roof with a parapet line and some rooftop kit
-    p.poly([S(x0, y0, top), S(x1, y0, top), S(x1, y1, top), S(x0, y1, top)], (sx, sy) => { const a = sx - ox, b = sy - oy + top, u = b + a / 2, v = b - a / 2; return (u > x1 - 4 || v > y1 - 4 || u < x0 + 3 || v < y0 + 3) ? R.plaster[3] : R.metal[4]; });
+    p.poly([S(x0, y0, top), S(x1, y0, top), S(x1, y1, top), S(x0, y1, top)], (sx, sy) => { const a = sx - ox, b = sy - oy + top, u = b + a / 2, v = b - a / 2; return (u > x1 - 5 || v > y1 - 5 || u < x0 + 4 || v < y0 + 4) ? R.plaster[3] : (Math.floor(u - x0) % 16 === 0 || Math.floor(v - y0) % 16 === 0) ? R.metal[3] : R.metal[4]; });
     const box = (u: number, v: number, w: number, dd: number, hh: number, c: [number, number, number]) => {
       p.poly([S(u, v, top + hh), S(u + w, v, top + hh), S(u + w, v + dd, top + hh), S(u, v + dd, top + hh)], c[0]);
       p.poly([S(u, v + dd, top + hh), S(u + w, v + dd, top + hh), S(u + w, v + dd, top), S(u, v + dd, top)], c[1]);
@@ -149,8 +161,9 @@ export function bakeIsoCity(t: TimeKey, seed = 21): { body: Pix; glow: Pix } {
   cells.sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]));
   let id = 0;
   for (const [i, j] of cells) {
-    const w = 128 + Math.floor(rand() * 48), d = 112 + Math.floor(rand() * 40), x0 = i * P + (160 - w) / 2, y0 = j * P + (128 - d) / 2;
-    const sum = i + j, h = Math.round(sum < 0 ? Math.max(150, 430 + sum * 85 + rand() * 110) : 300 + rand() * 200), kind = Math.floor(rand() * 3); // further back = lower, so the sky stays open above our roof
+    const w = 128 + 16 * Math.floor(rand() * 3), d = 112 + 16 * Math.floor(rand() * 2), x0 = i * P + (160 - w) / 2, y0 = j * P + (128 - d) / 2;
+    const sum = i + j, below = sum < 0 ? Math.ceil(-sum * 120 / WH) + 1 + Math.floor(rand() * 2) : 1 + Math.floor(rand() * 3); // floors below our floor: further back = lower
+    const top = -4 - below * WH + 2, h = top - G, kind = Math.floor(rand() * 3);
     tower(x0, y0, x0 + w, y0 + d, h, kind, id++);
   }
   const X = RX * U, Y = RY * U;
