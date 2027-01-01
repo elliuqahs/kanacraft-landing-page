@@ -2,6 +2,7 @@ import { Pix, rng, bayer } from '../pix';
 import { R } from '../palette';
 import { box } from './draw';
 import { iso } from '../iso';
+import { markBitmap } from '../mark';
 
 export const RX = 10, RY = 8, WH = 72, U = 16;
 export const ROOM_M = 6;
@@ -94,12 +95,12 @@ export function bakeRoom(rugs: Rug[]): Pix {
     onL(y, z, frame ? R.oak[2] : inset ? R.wood[3] : R.wood[2]);
   }
   onL(D.y1 - 5, 20, R.honey[4]); onL(D.y1 - 5, 21, R.honey[5]);
-  // KanaCraft poster on the back-left wall
-  for (let y = 54; y < 74; y++) for (let z = 30; z < 58; z++) { const e = y < 55 || y > 72 || z < 31 || z > 56; onL(y, z, e ? R.paper[4] : R.ink[2]); }
-  for (let y = 57; y < 70; y++) onL(y, 35, R.red[3]);
-  // the back-left wall runs right→left on screen as y grows, so glyph column j sits at y = 69 − j
-  const k = ['#...#', '#..#.', '#.#..', '##...', '#.#..', '#..#.', '#...#'];
-  k.forEach((row, i) => [...row].forEach((ch, j) => { if (ch === '#') { onL(68 - j * 2, 52 - i * 2, R.paper[3]); onL(67 - j * 2, 52 - i * 2, R.paper[3]); onL(68 - j * 2, 51 - i * 2, R.paper[3]); onL(67 - j * 2, 51 - i * 2, R.paper[3]); } }));
+  // KanaCraft poster on the back-left wall: the brand mark, cream on navy, in a thin white frame.
+  // The wall runs right→left on screen as y grows, so bitmap column c sits at y = y1 − c.
+  { const y0 = 52, y1 = 76, z0 = 30, z1 = 56, n = y1 - y0 - 4, m = markBitmap(n, 8);
+    for (let y = y0; y < y1; y++) for (let z = z0; z < z1; z++) { const e = y === y0 || y === y1 - 1 || z === z0 || z === z1 - 1; onL(y, z, e ? R.paper[4] : R.ink[2]); }
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (m[r][c]) onL(y1 - 3 - c, z1 - 4 - r, R.paper[3]);
+    onL(y0 + 1, z0 - 1, R.metal[3]); onL(y1 - 2, z0 - 1, R.metal[3]); }
   // string-light wire along the top of the back-right wall
   for (let x = 4; x < X - 2; x++) onR(x, WH - 6 - Math.round(Math.sin(x / 11) * 1.5 + 1.5), R.oak[1]);
   for (let x = 10, i = 0; x < X - 4; x += 14, i++) { const z = WH - 8 - Math.round(Math.sin(x / 11) * 1.5 + 1.5); onR(x, z, [R.honey[4], R.red[5], R.mint[4]][i % 3]); onR(x + 1, z, [R.honey[3], R.red[4], R.mint[3]][i % 3]); onR(x, z + 1, R.oak[1]); }
@@ -121,9 +122,8 @@ export function bakeView(time: TimeKey, t: number, seed = 9): Pix {
   const far: number[] = [], near: number[] = [];
   for (let u = 0; u < W; u++) far[u] = Math.round(13 + 5 * Math.sin(u / 11) + 3 * Math.sin(u / 4.3 + 1) + Math.max(0, 9 - Math.abs(u - 40) * 0.6)); void rand;
   for (let u = 0; u < W; u++) near[u] = Math.round(6 + 2 * Math.sin(u / 7 + 2));
-  const palms = [9, 27, 51];
+  const pines: [number, number][] = [[4, 14], [13, 19], [22, 12], [31, 22], [44, 16], [53, 20]], blossom = [38, 8];
   const lit = time === 'night' ? 0.55 : time === 'dusk' ? 0.3 : 0.05;
-  const trainX = ((t * 18) % (W + 160)) - 80;
   for (let u = 0; u < W; u++) for (let z = 0; z < Hh; z++) {
     const zz = Hh - 1 - z; // 0 = top of window
     let c: number;
@@ -133,11 +133,10 @@ export function bakeView(time: TimeKey, t: number, seed = 9): Pix {
     if (time === 'dusk' && Math.hypot(u - 14, zz - 24) < 5) c = R.dusk[4];
     if (z < (far[u] ?? 0)) c = time === 'night' ? R.city[1] : time === 'dusk' ? R.dusk[1] : z === far[u] - 1 ? R.city[4] : R.city[3];
     if (z < (near[u] ?? 0)) c = time === 'night' ? R.leaf[0] : time === 'dusk' ? R.leaf[1] : z % 2 ? R.leaf[4] : R.leaf[3];
-    for (const px of palms) { const top = near[px] + 12; if (u === px && z >= near[px] && z < top) c = time === 'night' ? R.city[0] : R.oak[1]; const dx = u - px, dz = top - z; if (Math.abs(dx) <= 5 && dz >= -1 && dz <= Math.floor(dx * dx / 8) + 1 && dz >= Math.floor(dx * dx / 8) - 1) c = time === 'night' ? R.leaf[0] : R.leaf[2]; }
+    for (const [px, ph] of pines) { const base = near[px], dz = base + ph - z, half = Math.floor(dz * 0.42) + ((dz % 4) < 1 ? 1 : 0); if (z >= base && dz >= 0 && Math.abs(u - px) <= half) c = time === 'night' ? R.leaf[0] : u - px < 0 ? R.leaf[2] : R.leaf[1]; }
+    { const [bu, bz] = blossom, d = Math.hypot((u - bu) / 7, (z - near[bu] - bz) / 5); if (d < 1) c = time === 'night' ? R.blossom[1] : d < 0.5 && u < bu ? R.blossom[4] : R.blossom[3]; if (u === bu && z >= near[bu] && z < near[bu] + bz - 3) c = R.oak[1]; }
     if (hash(u, 3) < lit * 0.05 && z === near[u] && time !== 'noon') c = R.glow[0];
-    if (z === 3) c = time === 'night' ? R.city[2] : R.metal[3];
-    if (z >= 4 && z < 7 && u >= trainX && u < trainX + 52 && (u - trainX) % 13 !== 12) c = z === 5 ? (time === 'night' ? R.glow[0] : R.ink[4]) : R.paper[time === 'night' ? 2 : 4];
-    const [a, b] = iso(WIN.x0 + u, 0, WIN.z0 + z); p.set(ox + a, oy + Math.floor(b), c);
+        const [a, b] = iso(WIN.x0 + u, 0, WIN.z0 + z); p.set(ox + a, oy + Math.floor(b), c);
   }
   return p;
 }

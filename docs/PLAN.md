@@ -1,6 +1,6 @@
 # KanaCraft room · plan
 
-Concept: our workshop is a kos room in a quiet village, drawn as an isometric pixel-art room. Visitors look around, open what is on the shelf (Sakuin, about, contact) as a small walking avatar. The room layout is ours and fixed; visitors do not edit it. The maker at the desk runs a daily routine.
+Concept: our workshop is a small room on the grass at the edge of a pine forest, drawn as an isometric pixel-art room. Visitors look around, open what is on the shelf (Sakuin, about, contact) as a small walking avatar. The room layout is ours and fixed; visitors do not edit it. The maker at the desk runs a daily routine.
 Adapted from the island brief: same rendering and sprite generation rules only (no island editing); the island terrain, ocean, terraces and seasons outdoors are replaced by the room, its window view and weather outside the window.
 
 ## Stack
@@ -32,8 +32,8 @@ Next.js 16 (App Router) · TypeScript strict · PixiJS v8 · zustand · Tweakpan
    - The maker codes, wanders to shelf/plant/window/board, codes again.
    - Generated lo-fi loop (electric-piano chords, bass, swung drums, vinyl crackle, tape wobble; no samples) and soft keyboard ticks, muted until turned on. Screenshot. Wheel zoom, drag pan.
 2b. **Story page (done):** text column (EN/ID, real HTML for search and screen readers) beside a sticky room. The section in the middle of the reading area sets `focus`; the camera zooms one step and frames that object (desk, Sakuin shelf, bookshelf, note board). Mobile: room on top (58vh), text below. Room auto-fits its integer zoom. WASD anywhere, arrow keys when the room has focus; no wheel zoom (page scrolls).
-   - Around the room: dithered sky per time (stars, moon, sun), grass, a pine forest behind the house, cherry trees, bushes and stone lanterns beside it, and the house under our floor in a Japanese style (tiled skirt roof, timber posts, white plaster, shoji windows that glow at night, stone base). New `blossom` ramp in the palette. The window view keeps hills, rice field, palms and the odd train.
-   - Text column is light (cream, navy), with the KanaCraft mark in the header; the mark is also the site icon (src/app/icon.svg).
+   - Around the room: dithered sky per time with drifting clouds (day) and moon/stars (night), tiled grass, a pine forest behind, cherry trees, bushes and stone lanterns beside the room, drifting cherry petals, fireflies with light at night. The room stands on a low stone plinth (no storey below). Window view: pines and a cherry tree.
+   - Text column: cream and navy, DotGothic16 for headings and UI labels, Zen Kaku Gothic New for body; each section shows a pixel sprite from the room; sections fade in on scroll (off with reduced motion). The wall poster is the KanaCraft mark rasterised from its SVG path (src/game/mark.ts).
    - Camera: walking (WASD or click) makes it follow the visitor; scrolling the page hands it back to the story.
    - Shelf section lists projects as cards that link to each project's own page; no per-project contact details here.
    - Story sections: what we do, Sakuin features, how we work, about this room (controls), contact; pixel icons, chips, header with EN/ID.
