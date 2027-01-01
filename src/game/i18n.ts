@@ -18,7 +18,7 @@ export const COPY: Record<Lang, Copy> = {
       maker: { t: 'The maker', b: ['Busy, but always happy to see a visitor.'] },
     },
     story: [
-      { id: 'top', focus: null, anim: 'terminal', h: 'A small room where we make things.', b: ['KanaCraft is an independent maker’s space. We make the things we wish already existed, and share them here.', '“Kana” means “already there”. Walk around the room, or keep scrolling.'], links: [['See the shelf', '#shelf'], ['Say hi', '#hi']] },
+      { id: 'top', focus: null, anim: 'terminal', h: 'A small room where we make things.', b: ['KanaCraft is an independent maker’s space. We make small things that might be useful to someone, like apps, libraries and little tools, and share them openly.', '“Kana” means “already there”: ready for the day you need it. Walk around the room, or keep scrolling.'], links: [['See the shelf', '#shelf'], ['Say hi', '#hi']] },
       { id: 'what', focus: 'desk', anim: 'kmp', h: 'What we make', b: ['Apps for Android and iOS, and small Kotlin Multiplatform libraries that other makers can use too.', 'One shared codebase, written once, kept small.'] },
       { id: 'shelf', focus: 'sakuin', anim: 'shelf', h: 'On the shelf', b: ['Everything we finish goes on the shelf. Each one has its own page.'], cta: ['Check the shelf', 'sakuin'] },
       { id: 'how', focus: 'books', anim: 'checks', h: 'How we work', b: ['Make what we need. It starts with something that bugs us in everyday life.', 'Keep it small, so it is easy to build well and easy to look after.', 'Take our time, and share it openly when it feels ready.'] },
@@ -45,7 +45,7 @@ export const COPY: Record<Lang, Copy> = {
       maker: { t: 'Si pembuat', b: ['Sibuk, tapi selalu senang ada tamu.'] },
     },
     story: [
-      { id: 'top', focus: null, anim: 'terminal', h: 'Kamar kecil tempat kami membuat sesuatu.', b: ['KanaCraft adalah ruang berkarya yang independen. Kami membuat hal-hal yang kami harap sudah ada, lalu membagikannya di sini.', '“Kana” berarti “sudah ada”. Silakan jalan-jalan di kamar, atau terus gulir.'], links: [['Lihat rak', '#shelf'], ['Sapa kami', '#hi']] },
+      { id: 'top', focus: null, anim: 'terminal', h: 'Kamar kecil tempat kami membuat sesuatu.', b: ['KanaCraft adalah ruang berkarya yang independen. Kami membuat hal-hal kecil yang mungkin berguna bagi seseorang, seperti aplikasi, library, dan alat sederhana, lalu membagikannya secara terbuka.', '“Kana” berarti “sudah ada”: siap saat kamu membutuhkannya. Silakan jalan-jalan di kamar, atau terus gulir.'], links: [['Lihat rak', '#shelf'], ['Sapa kami', '#hi']] },
       { id: 'what', focus: 'desk', anim: 'kmp', h: 'Yang kami buat', b: ['Aplikasi untuk Android dan iOS, dan library Kotlin Multiplatform kecil yang bisa dipakai pembuat lain juga.', 'Satu kode bersama, ditulis sekali, dibuat tetap kecil.'] },
       { id: 'shelf', focus: 'sakuin', anim: 'shelf', h: 'Di rak', b: ['Semua yang sudah selesai kami taruh di rak. Masing-masing punya halamannya sendiri.'], cta: ['Cek raknya', 'sakuin'] },
       { id: 'how', focus: 'books', anim: 'checks', h: 'Cara kami bekerja', b: ['Membuat yang kami butuhkan. Semuanya berawal dari hal yang mengganggu dalam keseharian.', 'Tetap kecil, supaya mudah dibuat dengan baik dan mudah dirawat.', 'Tidak terburu-buru, dan dibagikan terbuka saat sudah terasa siap.'] },
